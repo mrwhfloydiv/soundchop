@@ -1,0 +1,16 @@
+# SOUNDchop Engine (PyTorch is installed separately by setup_engine.py so the GPU build can be picked)
+demucs>=4.1.0
+librosa>=0.10
+soundfile
+numpy
+scipy
+scikit-learn
+flask>=3
+yt-dlp
+yt-dlp-ejs
+# Basic Pitch's own dependencies (Basic Pitch itself is installed with --no-deps)
+mir_eval>=0.6
+pretty_midi>=0.2.9
+resampy>=0.2.2,<0.4.3
+onnxruntime
+typing_extensions

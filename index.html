@@ -1,4 +1,4 @@
-<!-- SOUNDchop v1 — a local, free music studio -->
+<!-- SOUNDchop v4 — a local, free music studio (with the Stems engine) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -104,6 +104,40 @@
   #keysCanvas { position: sticky; left: 0; z-index: 2; display: block; }
   #rollCanvas { display: block; touch-action: none; cursor: crosshair; }
 
+  /* stems / song x-ray */
+  .engdot { width: 10px; height: 10px; border-radius: 50%; background: #5a6272; display: inline-block; flex: 0 0 auto; }
+  .engdot.on { background: #7dff8a; box-shadow: 0 0 8px #7dff8a88; }
+  .engdot.busy { background: #ffb84d; box-shadow: 0 0 8px #ffb84d88; }
+  .stemsintro { color: #8a8aa5; font-size: 14px; line-height: 1.5; }
+  .stemsintro code { background: #2a303a; padding: 2px 6px; border-radius: 5px; color: #ffb763; font-size: 13px; }
+  .stemform { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  #ytUrl { flex: 1; min-width: 180px; }
+  #stemGo { background: #7a4dff; }
+  .stemprog { margin-top: 12px; }
+  .stemprog .bar { height: 12px; background: #14171d; border-radius: 6px; overflow: hidden; }
+  .stemprog .fill { height: 100%; width: 0; background: linear-gradient(90deg, #ff9531, #ffb763); transition: width .5s; }
+  .stemprog .msg { font-size: 13px; color: #93a0b4; margin-top: 6px; }
+  .stemsum { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 14px; margin: 10px 0 8px; }
+  .stemsum b { color: #fff; font-size: 15px; }
+  .chip { background: #2a303b; border-radius: 6px; padding: 3px 9px; font-size: 13px; color: #ccd4e0; white-space: nowrap; }
+  .chip.key { color: #ffb763; }
+  #stemOverview { display: block; width: 100%; height: 48px; background: #14171d; border-radius: 6px; touch-action: none; cursor: pointer; }
+  .stemwin { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; font-size: 13px; color: #93a0b4; }
+  .stemwin .mini { padding: 6px 10px; font-size: 13px; background: #3d4553; }
+  .stemlane { margin-top: 8px; border-radius: 8px; background: #1b1f26; padding: 6px 8px; border: 1px solid #262c36; }
+  .stemlane.off { opacity: .45; }
+  .lanehead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 13px; }
+  .lanehead .nm { font-weight: 700; color: var(--c); min-width: 96px; font-size: 14px; }
+  .lanehead .mini { padding: 4px 9px; font-size: 12px; background: #3d4553; }
+  .lanehead .mini.on { background: var(--c); color: #101018; }
+  .lanehead .mini.muted { background: #7a3040; }
+  .lanehead .mini.send { background: #2f7dd1; }
+  .lanehead input[type=range] { width: 64px; }
+  .lanehead .cnt { color: #74809a; font-size: 12px; }
+  .lanebody { position: relative; }
+  .lanebody canvas { display: block; width: 100%; height: 96px; border-radius: 6px; background: #14171d; }
+  .lanebody .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffffbb; left: 0; display: none; pointer-events: none; }
+
   footer {
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     padding: 10px 14px; background: linear-gradient(#1d2129, #232833);
@@ -164,6 +198,43 @@
     <div class="padgrid" id="padGrid" data-hint="Your pads: tap to perform your chops live, like an MPC"></div>
     <div class="drumwrap" id="chopGrid" data-hint="Sequence your pads into the beat, same as the drums"></div>
     <input type="file" id="sampleInput" accept="audio/*" style="display:none">
+  </section>
+
+  <section class="panel" id="stemsPanel">
+    <h2>&#129516; Stems &middot; <span class="flname">Song X-Ray</span> <span class="spacer"></span>
+      <span class="engdot" id="engineDot"></span><span class="ctl" id="engineText">Looking for the engine&hellip;</span>
+    </h2>
+    <div class="stemsintro" id="stemsIntro"></div>
+    <div class="stemform" id="stemForm" style="display:none">
+      <button class="mini" id="stemFileBtn" style="font-size:13px;padding:7px 12px" data-hint="Pick a song (MP3, WAV, M4A&hellip;) &mdash; the engine splits it into vocals, drums, bass, guitar, piano and other, then reads the notes each one plays">&#128193; Split a song file</button>
+      <span style="color:#74809a">or</span>
+      <input type="text" id="ytUrl" placeholder="Paste a YouTube link" data-hint="Paste a YouTube link &mdash; the engine fetches the sound and splits it">
+      <button id="stemGo" style="font-size:13px;padding:7px 12px" data-hint="Fetch that link and split it">&#129516; Split it</button>
+      <select id="stemPreset" data-hint="Best = highest quality, about a minute per song on a good graphics card. Quick = 4 stems, fastest">
+        <option value="best" selected>Best (6 stems)</option>
+        <option value="full">Full band (6 stems, faster)</option>
+        <option value="quick">Quick (4 stems)</option>
+      </select>
+      <label class="ctl" data-hint="Cleans faint ghosts of the other instruments out of each stem"><input type="checkbox" id="stemPolish" checked> Ghost-free polish</label>
+      <select id="stemLibrary" data-hint="Songs you already split &mdash; they open instantly"><option value="">Open a past split&hellip;</option></select>
+      <input type="file" id="stemFileInput" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.webm,.ogg,.flac,.aac" style="display:none">
+    </div>
+    <div class="stemprog" id="stemProg" style="display:none"><div class="bar"><div class="fill" id="stemFill"></div></div><div class="msg" id="stemMsg"></div></div>
+    <div id="stemResult" style="display:none">
+      <div class="stemsum" id="stemSum"></div>
+      <canvas id="stemOverview" data-hint="The whole song, bar by bar &mdash; tap or drag to choose which bars you are looking at"></canvas>
+      <div class="stemwin">
+        <button class="mini" id="stemPrev" data-hint="Back one window">&#9664;</button>
+        <span id="stemWinLabel" style="color:#fff;font-weight:600">Bars 1&ndash;4</span>
+        <button class="mini" id="stemNext" data-hint="Forward one window">&#9654;</button>
+        <select id="stemWinBars" data-hint="How many bars to look at (and send into your song)"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4" selected>4 bars</option></select>
+        <button id="stemPlayBtn" style="background:#ff9531;color:#181818;padding:7px 14px" data-hint="Loop these bars &mdash; mute and solo the stems to hear how the song is built">&#9654; Play stems</button>
+        <span class="chip" id="stemChords" data-hint="The chords the song is playing in these bars"></span>
+        <span class="spacer"></span>
+        <button class="mini" id="stemDelete" data-hint="Delete this split from the engine's library (frees up disk space)">&#128465; Delete</button>
+      </div>
+      <div id="stemLanes"></div>
+    </div>
   </section>
 
   <section class="panel">
@@ -1618,6 +1689,640 @@ function generateSong() {
   }
   loadState(s);
 }
+
+/* ============================= stems / song x-ray ============================= */
+/* Talks to the SOUNDchop Engine (engine/server.py) running on the PC: it splits a song
+   into stems with Demucs, cleans them up, and reads the notes / drum hits out of each. */
+const STEM_META = {
+  vocals: { name: 'Vocals', emoji: '\u{1F3A4}', color: '#ff6b8a', inst: 'flute' },
+  drums:  { name: 'Drums',  emoji: '\u{1F941}', color: '#ffb84d', inst: null },
+  bass:   { name: 'Bass',   emoji: '\u{1F3B8}', color: '#7dff8a', inst: 'bass' },
+  guitar: { name: 'Guitar', emoji: '\u{1F3B8}', color: '#ffd24d', inst: 'pluck' },
+  piano:  { name: 'Piano',  emoji: '\u{1F3B9}', color: '#4dd2ff', inst: 'piano' },
+  other:  { name: 'Other',  emoji: '\u{1F39B}️', color: '#c58aff', inst: 'pad' },
+};
+const DRUM_LANES = ['kick', 'snare', 'hat', 'openhat', 'tom'];
+const DRUM_LANE_NAMES = { kick: 'Kick', snare: 'Snare', hat: 'Hi-Hat', openhat: 'Open', tom: 'Tom' };
+const drumColor = id => (DRUMS.find(d => d.id === id) || {}).color || '#fff';
+const engine = { url: null, info: null, timer: null };
+let stemJob = null;   // { id, a: analysis, win: {bar, bars}, bufs, bufKey, mute:Set, solo:Set, vol:{}, playing, lanes:{} }
+let stemPoll = null;
+let stemLoadTimer = null;
+
+function engineCandidates() {
+  const c = [];
+  if (/^https?:$/.test(location.protocol) && !/github\.io$/i.test(location.hostname)) c.push(location.origin);
+  c.push('http://localhost:4173', 'http://127.0.0.1:4173');
+  return [...new Set(c)];
+}
+async function pingEngine(base) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const r = await fetch(base + '/api/health', { signal: ctrl.signal, cache: 'no-store' });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && j.engine ? j : null;
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+async function findEngine() {
+  for (const base of engineCandidates()) {
+    const info = await pingEngine(base);
+    if (info) { engine.url = base; engine.info = info; return true; }
+  }
+  engine.url = null; engine.info = null;
+  return false;
+}
+const api = (path, opts) => fetch(engine.url + '/api' + path, opts);
+async function refreshEngine() {
+  const was = engine.url;
+  const ok = await findEngine();
+  renderEngineStatus();
+  if (ok) {
+    refreshLibrary();
+    if (!stemJob && !stemPoll) restoreLastJob();
+  } else if (was && stemJob) {
+    // the engine went away — keep showing what we have, playback still works from memory
+  }
+  clearTimeout(engine.timer);
+  engine.timer = setTimeout(refreshEngine, ok ? 20000 : 6000);
+}
+function renderEngineStatus() {
+  const dot = $('engineDot'), txt = $('engineText'), intro = $('stemsIntro'), form = $('stemForm');
+  const blurb = 'Split any song into its parts &mdash; vocals, drums, bass, guitar, piano &mdash; and see the notes each one plays. Then send a beat to the Channel Rack, a melody to the Piano Roll, or a stem to the Chop pads.';
+  if (engine.info) {
+    const i = engine.info;
+    dot.className = 'engdot ' + (i.ready ? (i.busy ? 'busy' : 'on') : '');
+    txt.textContent = !i.ready ? (i.error ? 'Engine problem: ' + i.error : 'Engine warming up…')
+      : (i.busy ? 'Engine working…' : 'Engine ready · ' + (i.gpu || 'CPU mode (slower)'));
+    const lan = (i.urls || []).filter(u => !/localhost|127\.0\.0\.1/.test(u));
+    intro.innerHTML = blurb + (lan.length && !/^\d+\.\d+/.test(location.hostname)
+      ? ' On the iPad (same Wi-Fi), open <code>' + lan[0] + '</code>.' : '');
+    form.style.display = '';
+  } else {
+    dot.className = 'engdot';
+    txt.textContent = 'Engine not running';
+    intro.innerHTML = blurb + '<br><br>This part needs the <b>SOUNDchop Engine</b> running on the PC: open the SOUNDchop folder and double-click <code>START ENGINE.bat</code>.'
+      + (/github\.io$/i.test(location.hostname) ? ' Then open SOUNDchop from the address the engine window shows (not this online copy).'
+        : location.protocol === 'file:' ? ' Then open SOUNDchop from the address the engine window shows.'
+        : '');
+    form.style.display = 'none';
+  }
+}
+async function refreshLibrary() {
+  try {
+    const list = await (await api('/jobs')).json();
+    const sel = $('stemLibrary');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Open a past split…</option>';
+    for (const j of list) {
+      const o = document.createElement('option');
+      o.value = j.id;
+      const d = new Date((j.created || 0) * 1000);
+      o.textContent = j.title + ' — ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      sel.appendChild(o);
+    }
+    sel.value = cur;
+  } catch (e) {}
+}
+async function restoreLastJob() {
+  const id = localStorage.getItem('soundchop.stemJob');
+  if (!id) return;
+  try {
+    const r = await api('/jobs/' + id);
+    if (r.ok && (await r.json()).state === 'done') await openJob(id);
+    else localStorage.removeItem('soundchop.stemJob');
+  } catch (e) {}
+}
+
+/* ---- submitting a song ---- */
+function showProgress(on, msg, frac) {
+  $('stemProg').style.display = on ? '' : 'none';
+  $('stemGo').disabled = on; $('stemFileBtn').disabled = on;
+  if (on) setProgress(msg, frac);
+}
+function setProgress(msg, frac) {
+  $('stemFill').style.width = Math.round((frac || 0) * 100) + '%';
+  $('stemMsg').textContent = (msg || '') + (frac ? '  ·  ' + Math.round(frac * 100) + '%' : '');
+}
+async function submitStems(fd) {
+  if (!engine.url) { alert('The engine is not running — start it on the PC first.'); return; }
+  fd.append('preset', $('stemPreset').value);
+  fd.append('polish', $('stemPolish').checked ? '1' : '0');
+  showProgress(true, 'Sending to the engine…', 0);
+  let j;
+  try {
+    const r = await api('/jobs', { method: 'POST', body: fd });
+    j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'The engine said no.');
+  } catch (e) {
+    showProgress(false);
+    alert('Could not start that: ' + e.message);
+    return;
+  }
+  watchJob(j.id);
+}
+function watchJob(id) {
+  clearTimeout(stemPoll);
+  showProgress(true, 'Waiting in line…', 0);
+  const tick = async () => {
+    let j;
+    try { j = await (await api('/jobs/' + id)).json(); }
+    catch (e) { setProgress('Lost contact with the engine — retrying…', 0); stemPoll = setTimeout(tick, 2500); return; }
+    if (j.state === 'done') {
+      stemPoll = null; showProgress(false); refreshLibrary();
+      await openJob(id);
+      return;
+    }
+    if (j.state === 'error') {
+      stemPoll = null; showProgress(false);
+      alert('Could not split that one: ' + (j.error || j.message || 'unknown problem'));
+      return;
+    }
+    setProgress(j.message, j.progress);
+    stemPoll = setTimeout(tick, 700);
+  };
+  tick();
+}
+
+/* ---- opening a finished split ---- */
+async function openJob(id) {
+  stopStems();
+  let a;
+  try { a = await (await api('/jobs/' + id + '/analysis')).json(); }
+  catch (e) { alert('Could not load that split.'); return; }
+  if (!a.beats || a.beats.length < 2) a.beats = Array.from({ length: Math.ceil(a.duration / (60 / a.bpm)) }, (_, i) => i * 60 / a.bpm);
+  if (!a.bars || a.bars.length < 2) a.bars = a.beats.filter((_, i) => i % 4 === 0);
+  stemJob = { id, a, win: { bar: 0, bars: Math.min(4, a.bars.length) }, bufs: null, bufKey: '', cache: new Map(),
+    mute: new Set(), solo: new Set(), vol: {}, playing: null, lanes: {} };
+  localStorage.setItem('soundchop.stemJob', id);
+  $('stemLibrary').value = id;
+  $('stemWinBars').value = stemJob.win.bars;
+  renderSummary();
+  buildLanes();
+  renderWindow();
+  $('stemResult').style.display = '';
+}
+function fmtTime(s) { return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+function renderSummary() {
+  const a = stemJob.a;
+  const preset = { best: 'Best', full: 'Full band', quick: 'Quick' }[a.preset] || a.preset;
+  $('stemSum').innerHTML = '\u{1F3B5} <b></b>'
+    + '<span class="chip">' + Math.round(a.bpm) + ' BPM</span>'
+    + '<span class="chip key">' + (a.key ? a.key.name : '?') + '</span>'
+    + '<span class="chip">' + fmtTime(a.duration) + '</span>'
+    + '<span class="chip">' + a.bars.length + ' bars</span>'
+    + '<span class="chip" style="color:#74809a">' + preset + (a.polish ? ' · polished' : '') + (a.seconds_taken ? ' · ' + Math.round(a.seconds_taken) + 's' : '') + '</span>';
+  $('stemSum').querySelector('b').textContent = a.title;
+}
+
+/* ---- the window (which bars we're looking at) ---- */
+function gridTimes() {
+  const a = stemJob.a, beats = a.beats, b = stemJob.win.bar, n = stemJob.win.bars;
+  const t0 = a.bars[Math.min(b, a.bars.length - 1)];
+  const bl = 60 / a.bpm;
+  let i0 = -1;
+  for (let i = 0; i < beats.length; i++) if (Math.abs(beats[i] - t0) < 0.03) { i0 = i; break; }
+  const g = [];
+  for (let k = 0; k <= n * 16; k++) {
+    if (i0 < 0) { g.push(t0 + k * bl / 4); continue; }
+    const bi = i0 + (k >> 2), fr = (k & 3) / 4;
+    const tb = bi < beats.length ? beats[bi] : beats[beats.length - 1] + (bi - beats.length + 1) * bl;
+    const tn = bi + 1 < beats.length ? beats[bi + 1] : tb + bl;
+    g.push(tb + fr * (tn - tb));
+  }
+  return g;
+}
+function timeToStep(g, t) {
+  let lo = 0, hi = g.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (g[m] < t) lo = m + 1; else hi = m; }
+  if (lo > 0 && Math.abs(g[lo - 1] - t) < Math.abs(g[lo] - t)) lo--;
+  return lo;
+}
+function windowChords(g) {
+  const t0 = g[0], t1 = g[g.length - 1];
+  const out = [];
+  for (const c of stemJob.a.chords || []) {
+    if (c.t < t0 - 0.05 || c.t >= t1) continue;
+    if (c.name === 'N') continue;
+    if (out[out.length - 1] !== c.name) out.push(c.name);
+  }
+  return out;
+}
+function renderWindow() {
+  const a = stemJob.a, w = stemJob.win;
+  const maxBar = Math.max(0, a.bars.length - w.bars);
+  w.bar = Math.max(0, Math.min(maxBar, w.bar));
+  $('stemWinLabel').textContent = w.bars === 1 ? 'Bar ' + (w.bar + 1) + ' of ' + a.bars.length
+    : 'Bars ' + (w.bar + 1) + '–' + (w.bar + w.bars) + ' of ' + a.bars.length;
+  const g = gridTimes();
+  const ch = windowChords(g);
+  $('stemChords').textContent = ch.length ? 'Chords: ' + ch.join(' · ') : 'Chords: none found here';
+  drawOverview();
+  for (const name of Object.keys(stemJob.lanes)) drawLane(name, g);
+  clearTimeout(stemLoadTimer);
+  stemLoadTimer = setTimeout(loadWindowAudio, 250);
+}
+function drawOverview() {
+  const cv = $('stemOverview'), a = stemJob.a;
+  const W = cv.clientWidth || 800, H = 48;
+  cv.width = W * DPR; cv.height = H * DPR;
+  const c = cv.getContext('2d');
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  c.clearRect(0, 0, W, H);
+  const pk = a.mix_peaks || [], pps = a.peaks_per_sec || 50, D = a.duration;
+  c.fillStyle = '#3f4759';
+  for (let x = 0; x < W; x++) {
+    const i0 = Math.floor(x / W * D * pps), i1 = Math.max(i0 + 1, Math.floor((x + 1) / W * D * pps));
+    let v = 0;
+    for (let i = i0; i < i1 && i < pk.length; i++) if (pk[i] > v) v = pk[i];
+    const h = Math.max(1, v / 100 * (H - 4));
+    c.fillRect(x, (H - h) / 2, 1, h);
+  }
+  const bars = a.bars;
+  c.font = '10px sans-serif';
+  for (let i = 0; i < bars.length; i++) {
+    const x = bars[i] / D * W;
+    c.fillStyle = i % 4 === 0 ? '#5b6a80' : '#2c333d';
+    c.fillRect(x, 0, 1, H);
+    if (i % 4 === 0 && W / bars.length * 4 > 22) { c.fillStyle = '#74809a'; c.fillText(String(i + 1), x + 3, 10); }
+  }
+  const w = stemJob.win;
+  const t0 = bars[w.bar], t1 = w.bar + w.bars < bars.length ? bars[w.bar + w.bars] : D;
+  const x0 = t0 / D * W, x1 = t1 / D * W;
+  c.fillStyle = '#ff953122'; c.fillRect(x0, 0, x1 - x0, H);
+  c.strokeStyle = '#ff9531'; c.lineWidth = 2; c.strokeRect(x0 + 1, 1, Math.max(3, x1 - x0 - 2), H - 2);
+  if (stemJob.playing) {
+    const p = stemPos();
+    c.fillStyle = '#ffffffcc'; c.fillRect(x0 + (x1 - x0) * p, 0, 2, H);
+  }
+}
+let ovDrag = false;
+function overviewBarAt(e) {
+  const cv = $('stemOverview'), r = cv.getBoundingClientRect(), W = cv.clientWidth || 800;
+  const t = Math.max(0, Math.min(1, (e.clientX - r.left) / W)) * stemJob.a.duration;
+  const bars = stemJob.a.bars;
+  let b = 0;
+  while (b + 1 < bars.length && bars[b + 1] <= t) b++;
+  return b;
+}
+$('stemOverview').addEventListener('pointerdown', e => {
+  if (!stemJob) return;
+  ovDrag = true;
+  try { $('stemOverview').setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+  const b = overviewBarAt(e);
+  if (b !== stemJob.win.bar) { stemJob.win.bar = b; renderWindow(); }
+});
+$('stemOverview').addEventListener('pointermove', e => {
+  if (!ovDrag || !stemJob) return;
+  const b = overviewBarAt(e);
+  if (b !== stemJob.win.bar) { stemJob.win.bar = b; renderWindow(); }
+});
+const endOvDrag = () => { ovDrag = false; };
+$('stemOverview').addEventListener('pointerup', endOvDrag);
+$('stemOverview').addEventListener('pointercancel', endOvDrag);
+$('stemPrev').addEventListener('click', () => { if (stemJob) { stemJob.win.bar -= stemJob.win.bars; renderWindow(); } });
+$('stemNext').addEventListener('click', () => { if (stemJob) { stemJob.win.bar += stemJob.win.bars; renderWindow(); } });
+$('stemWinBars').addEventListener('change', () => { if (stemJob) { stemJob.win.bars = +$('stemWinBars').value; renderWindow(); } });
+
+/* ---- lanes ---- */
+function buildLanes() {
+  const box = $('stemLanes');
+  box.innerHTML = '';
+  stemJob.lanes = {};
+  const a = stemJob.a;
+  for (const name of Object.keys(STEM_META)) {
+    const st = a.stems[name];
+    if (!st) continue;
+    const meta = STEM_META[name];
+    const lane = document.createElement('div');
+    lane.className = 'stemlane' + (st.active ? '' : ' off');
+    lane.style.setProperty('--c', meta.color);
+    const head = document.createElement('div'); head.className = 'lanehead';
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = meta.emoji + ' ' + meta.name;
+    const cnt = document.createElement('span'); cnt.className = 'cnt';
+    cnt.textContent = !st.active ? 'nothing here' : name === 'drums'
+      ? Object.values(st.hits || {}).reduce((s, h) => s + h.length, 0) + ' hits'
+      : (st.notes || []).length + ' notes';
+    const mute = document.createElement('button'); mute.className = 'mini'; mute.textContent = 'Mute';
+    mute.setAttribute('data-hint', 'Silence this stem while the loop plays');
+    const solo = document.createElement('button'); solo.className = 'mini'; solo.textContent = 'Solo';
+    solo.setAttribute('data-hint', 'Hear only this stem (you can solo several)');
+    const vol = document.createElement('input'); vol.type = 'range'; vol.min = 0; vol.max = 1; vol.step = 0.01; vol.value = 0.9;
+    vol.setAttribute('data-hint', 'Volume of this stem in the loop');
+    mute.addEventListener('click', () => {
+      if (stemJob.mute.has(name)) stemJob.mute.delete(name); else stemJob.mute.add(name);
+      mute.classList.toggle('muted', stemJob.mute.has(name)); mute.textContent = stemJob.mute.has(name) ? 'Muted' : 'Mute';
+      applyStemGains();
+    });
+    solo.addEventListener('click', () => {
+      if (stemJob.solo.has(name)) stemJob.solo.delete(name); else stemJob.solo.add(name);
+      solo.classList.toggle('on', stemJob.solo.has(name));
+      applyStemGains();
+    });
+    vol.addEventListener('input', () => { stemJob.vol[name] = +vol.value; applyStemGains(); });
+    const spacer = document.createElement('span'); spacer.className = 'spacer';
+    const toChop = document.createElement('button'); toChop.className = 'mini send'; toChop.innerHTML = '&#128298; Chop';
+    toChop.setAttribute('data-hint', 'Load just these bars of this stem onto the Chop pads');
+    toChop.addEventListener('click', () => sendStemToChop(name));
+    const dl = document.createElement('a'); dl.className = 'mini'; dl.innerHTML = '&#11015;';
+    dl.href = engine.url + '/api/jobs/' + stemJob.id + '/audio/' + name + '.wav'; dl.download = a.title + ' - ' + meta.name + '.wav';
+    dl.setAttribute('data-hint', 'Download the whole ' + meta.name.toLowerCase() + ' stem as a WAV file');
+    dl.style.textDecoration = 'none';
+    head.append(nm, cnt, mute, solo, vol, spacer, toChop);
+    if (name === 'drums') {
+      const b = document.createElement('button'); b.className = 'mini send'; b.innerHTML = '&#129345; Channel Rack';
+      b.setAttribute('data-hint', 'Put this drum beat (these bars) on your Channel Rack');
+      b.addEventListener('click', sendBeatToRack);
+      head.appendChild(b);
+    } else {
+      const b = document.createElement('button'); b.className = 'mini send'; b.innerHTML = '&#127929; Piano Roll';
+      b.setAttribute('data-hint', 'Turn what the ' + meta.name.toLowerCase() + ' plays in these bars into notes on a new track');
+      b.addEventListener('click', () => sendNotesToRoll(name));
+      head.appendChild(b);
+    }
+    head.appendChild(dl);
+    const body = document.createElement('div'); body.className = 'lanebody';
+    const cv = document.createElement('canvas');
+    cv.setAttribute('data-hint', name === 'drums' ? 'Every drum hit the engine heard, on the beat grid: kick, snare, hi-hat, open hat, tom'
+      : 'The notes this stem plays, drawn like a piano roll (higher = higher pitch)');
+    const ph = document.createElement('div'); ph.className = 'ph';
+    body.append(cv, ph);
+    lane.append(head, body);
+    box.appendChild(lane);
+    stemJob.lanes[name] = { el: lane, canvas: cv, ph };
+  }
+}
+const noteLabel = p => NOTE_NAMES[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 1);
+function drawLane(name, g) {
+  const L = stemJob.lanes[name], st = stemJob.a.stems[name], meta = STEM_META[name];
+  const cv = L.canvas, W = cv.clientWidth || 800, H = 96;
+  cv.width = W * DPR; cv.height = H * DPR;
+  const c = cv.getContext('2d');
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  c.clearRect(0, 0, W, H);
+  const t0 = g[0], t1 = g[g.length - 1], span = Math.max(0.01, t1 - t0);
+  const X = t => (t - t0) / span * W;
+  // beat grid
+  for (let k = 0; k < g.length; k++) {
+    c.fillStyle = k % 16 === 0 ? '#4a5568' : k % 4 === 0 ? '#39424f' : '#242a33';
+    c.fillRect(X(g[k]), 0, k % 4 === 0 ? 2 : 1, H);
+  }
+  // waveform, faint
+  const pk = st.peaks || [], pps = stemJob.a.peaks_per_sec || 50;
+  c.fillStyle = meta.color + '2e';
+  for (let x = 0; x < W; x++) {
+    const i0 = Math.floor((t0 + x / W * span) * pps), i1 = Math.max(i0 + 1, Math.floor((t0 + (x + 1) / W * span) * pps));
+    let v = 0;
+    for (let i = i0; i < i1 && i < pk.length; i++) if (pk[i] > v) v = pk[i];
+    const h = v / 100 * H;
+    if (h >= 1) c.fillRect(x, (H - h) / 2, 1, h);
+  }
+  if (name === 'drums') {
+    const rows = DRUM_LANES, rh = H / rows.length;
+    c.font = '11px sans-serif';
+    rows.forEach((lane, r) => {
+      const y = r * rh;
+      c.fillStyle = '#ffffff08'; if (r % 2) c.fillRect(0, y, W, rh);
+      c.fillStyle = drumColor(lane) + 'aa'; c.fillText(DRUM_LANE_NAMES[lane], 4, y + rh / 2 + 4);
+      const hits = (st.hits || {})[lane] || [];
+      for (const [t, v] of hits) {
+        if (t < t0 - 0.02 || t >= t1) continue;
+        const x = X(t), rad = 3 + 4 * Math.min(1, v);
+        c.fillStyle = drumColor(lane);
+        c.beginPath(); c.arc(x, y + rh / 2, rad, 0, Math.PI * 2); c.fill();
+      }
+    });
+    return;
+  }
+  const notes = (st.notes || []).filter(n => n[1] > t0 && n[0] < t1);
+  if (!notes.length) {
+    c.fillStyle = '#5a6272'; c.font = '12px sans-serif';
+    c.fillText(st.active ? 'no notes in these bars' : 'this stem is silent in this song', 8, 18);
+    return;
+  }
+  let pmin = Infinity, pmax = -Infinity;
+  for (const n of notes) { if (n[2] < pmin) pmin = n[2]; if (n[2] > pmax) pmax = n[2]; }
+  if (pmax - pmin < 12) { const mid = (pmin + pmax) / 2; pmin = Math.floor(mid - 6); pmax = pmin + 12; }
+  const nrows = pmax - pmin + 1, rh = H / nrows;
+  // octave guides (every C)
+  for (let p = pmin; p <= pmax; p++) if (p % 12 === 0) { c.fillStyle = '#ffffff10'; c.fillRect(0, H - (p - pmin + 1) * rh, W, 1); }
+  c.font = 'bold 10px sans-serif';
+  for (const [s, e, p, v] of notes) {
+    const x0 = X(Math.max(s, t0)), x1 = X(Math.min(e, t1));
+    const y = H - (p - pmin + 1) * rh;
+    c.globalAlpha = 0.45 + 0.55 * Math.min(1, v);
+    c.fillStyle = meta.color;
+    roundRect(c, x0, y + 0.5, Math.max(2, x1 - x0 - 1), Math.max(2, rh - 1), Math.min(3, rh / 2));
+    if (x1 - x0 > 30 && rh >= 8) { c.fillStyle = '#101018'; c.fillText(noteLabel(p), x0 + 3, y + rh - 1.5); }
+  }
+  c.globalAlpha = 1;
+  c.fillStyle = '#74809a'; c.font = '10px sans-serif';
+  c.fillText(noteLabel(pmax), 3, 10); c.fillText(noteLabel(pmin), 3, H - 3);
+}
+
+/* ---- window audio + playback (loops the bars in view, perfectly in sync) ---- */
+async function loadWindowAudio() {
+  if (!stemJob || !engine.url) return;
+  const g = gridTimes(), t0 = g[0], t1 = g[g.length - 1];
+  const key = t0.toFixed(3) + '-' + t1.toFixed(3);
+  if (stemJob.bufKey === key) return;
+  const wasPlaying = !!stemJob.playing;
+  stopStems();
+  const job = stemJob;
+  if (job.cache.has(key)) {
+    job.bufs = job.cache.get(key); job.bufKey = key;
+    if (wasPlaying) playStems();
+    return;
+  }
+  job.loading = key;
+  $('stemPlayBtn').textContent = 'Loading…';
+  const ctx = decodeCtx();
+  const names = Object.keys(job.lanes);
+  try {
+    const bufs = await Promise.all(names.map(async n => {
+      const r = await api('/jobs/' + job.id + '/audio/' + n + '.wav?start=' + t0.toFixed(3) + '&end=' + t1.toFixed(3));
+      if (!r.ok) throw new Error('audio ' + r.status);
+      return ctx.decodeAudioData(await r.arrayBuffer());
+    }));
+    if (job !== stemJob || job.loading !== key) return;
+    job.bufs = Object.fromEntries(names.map((n, i) => [n, bufs[i]]));
+    job.bufKey = key;
+    job.cache.set(key, job.bufs);
+    if (job.cache.size > 6) job.cache.delete(job.cache.keys().next().value);
+    $('stemPlayBtn').innerHTML = '&#9654; Play stems';
+    if (wasPlaying) playStems();
+  } catch (e) {
+    if (job === stemJob) $('stemPlayBtn').innerHTML = '&#9654; Play stems';
+  }
+}
+function stemGain(n) {
+  const on = stemJob.solo.size ? stemJob.solo.has(n) : !stemJob.mute.has(n);
+  return on ? (stemJob.vol[n] == null ? 0.9 : stemJob.vol[n]) : 0;
+}
+function applyStemGains() {
+  if (!stemJob || !stemJob.playing) return;
+  const t = audio.ctx.currentTime;
+  for (const [n, gn] of Object.entries(stemJob.playing.gains)) gn.gain.setTargetAtTime(stemGain(n), t, 0.02);
+}
+function stemPos() {
+  if (!stemJob || !stemJob.playing) return 0;
+  const p = stemJob.playing, el = audio.ctx.currentTime - p.start;
+  return el < 0 ? 0 : (el % p.dur) / p.dur;
+}
+function playStems() {
+  if (!stemJob || !stemJob.bufs) return;
+  stopStems();
+  const a = ensureAudio();
+  const names = Object.keys(stemJob.bufs);
+  const dur = stemJob.bufs[names[0]].duration;
+  const t = a.ctx.currentTime + 0.08;
+  const play = { start: t, dur, nodes: [], gains: {} };
+  for (const n of names) {
+    const src = a.ctx.createBufferSource();
+    src.buffer = stemJob.bufs[n]; src.loop = true; src.loopStart = 0; src.loopEnd = dur;
+    const gn = a.ctx.createGain(); gn.gain.value = stemGain(n);
+    src.connect(gn); gn.connect(a.master); src.start(t);
+    play.nodes.push(src); play.gains[n] = gn;
+  }
+  stemJob.playing = play;
+  $('stemPlayBtn').innerHTML = '&#10074;&#10074; Stop stems';
+  for (const L of Object.values(stemJob.lanes)) L.ph.style.display = '';
+  requestAnimationFrame(stemPlayheadLoop);
+}
+function stopStems() {
+  if (!stemJob || !stemJob.playing) return;
+  for (const s of stemJob.playing.nodes) { try { s.stop(); } catch (e) {} }
+  stemJob.playing = null;
+  $('stemPlayBtn').innerHTML = '&#9654; Play stems';
+  for (const L of Object.values(stemJob.lanes)) L.ph.style.display = 'none';
+  drawOverview();
+}
+function stemPlayheadLoop() {
+  if (!stemJob || !stemJob.playing) return;
+  const p = stemPos();
+  for (const L of Object.values(stemJob.lanes)) L.ph.style.left = (p * 100) + '%';
+  drawOverview();
+  requestAnimationFrame(stemPlayheadLoop);
+}
+$('stemPlayBtn').addEventListener('click', () => {
+  if (!stemJob) return;
+  if (stemJob.playing) stopStems();
+  else if (stemJob.bufs) playStems();
+});
+
+/* ---- sending pieces of the song into SOUNDchop ---- */
+function applyWindowTempo() {
+  const a = stemJob.a;
+  state.bpm = Math.max(40, Math.min(220, Math.round(a.bpm)));
+  state.bars = stemJob.win.bars;
+  $('hintBar').textContent = 'Tempo set to ' + state.bpm + ' BPM and length to ' + state.bars + ' bar' + (state.bars > 1 ? 's' : '') + ' to match "' + a.title + '".';
+}
+function sendNotesToRoll(name) {
+  const st = stemJob.a.stems[name], meta = STEM_META[name];
+  const g = gridTimes(), t0 = g[0], t1 = g[g.length - 1], nSteps = stemJob.win.bars * 16;
+  const seen = new Set(), notes = [];
+  for (const [s, e, p, v] of st.notes || []) {
+    if (e <= t0 || s >= t1) continue;
+    const a0 = timeToStep(g, Math.max(s, t0)), a1 = timeToStep(g, Math.min(e, t1));
+    const step = Math.min(nSteps - 1, a0);
+    const len = Math.max(1, Math.min(nSteps - step, a1 - a0));
+    const pitch = clampPitch(p);
+    const k = step + ':' + pitch;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    notes.push({ step, pitch, len, v });
+  }
+  if (!notes.length) { alert('No ' + meta.name.toLowerCase() + ' notes were found in these bars.'); return; }
+  notes.sort((x, y) => y.v - x.v);
+  const keep = notes.slice(0, 200).map(({ step, pitch, len }) => ({ step, pitch, len }));
+  stop();
+  applyWindowTempo();
+  state.tracks.push({ id: state.nextTrackId++, instrument: meta.inst, vol: 0.8, muted: false, fx: 'none', notes: keep });
+  activeTrackIdx = state.tracks.length - 1;
+  syncUiFromState(); markDirty();
+  $('rollWrap').scrollTop = Math.max(0, pitchRow(Math.max(...keep.map(n => n.pitch))) * ROW_H - 40);
+  $('trackTabs').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function sendBeatToRack() {
+  const hits = stemJob.a.stems.drums.hits || {};
+  const g = gridTimes(), t0 = g[0], t1 = g[g.length - 1], nSteps = stemJob.win.bars * 16;
+  const d = blankDrums();
+  let count = 0;
+  for (const lane of DRUM_LANES) {
+    for (const [t] of hits[lane] || []) {
+      if (t < t0 - 0.02 || t >= t1) continue;
+      const s = timeToStep(g, t);
+      if (s < nSteps && !d[lane][s]) { d[lane][s] = true; count++; }
+    }
+  }
+  if (!count) { alert('No drum hits were found in these bars.'); return; }
+  if (!confirm('Replace your drums with this beat from "' + stemJob.a.title + '"?')) return;
+  stop();
+  state.drums = d;
+  applyWindowTempo();
+  syncUiFromState(); markDirty();
+  $('drumGrid').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+async function sendStemToChop(name) {
+  const g = gridTimes(), t0 = g[0], t1 = g[g.length - 1], meta = STEM_META[name];
+  const label = stemJob.a.title + ' – ' + meta.name + ' (bars ' + (stemJob.win.bar + 1) + '–' + (stemJob.win.bar + stemJob.win.bars) + ').wav';
+  try {
+    const r = await api('/jobs/' + stemJob.id + '/audio/' + name + '.wav?start=' + t0.toFixed(3) + '&end=' + t1.toFixed(3));
+    if (!r.ok) throw new Error('audio ' + r.status);
+    const bytes = await r.arrayBuffer();
+    ensureAudio();
+    await setSampleFromBytes(label, bytes, false);
+    idbPut('current', { name: label, bytes: sampleBytes });
+    $('padGrid').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    alert('Could not load that stem into the chopper.');
+  }
+}
+
+/* ---- wiring ---- */
+$('stemFileBtn').addEventListener('click', () => $('stemFileInput').click());
+$('stemFileInput').addEventListener('change', () => {
+  const f = $('stemFileInput').files[0];
+  $('stemFileInput').value = '';
+  if (!f) return;
+  if (f.size > 250 * 1024 * 1024) { alert('That file is huge — try one under 250 MB.'); return; }
+  const fd = new FormData();
+  fd.append('file', f, f.name);
+  fd.append('title', f.name.replace(/\.[^.]+$/, ''));
+  submitStems(fd);
+});
+function submitYt() {
+  const url = $('ytUrl').value.trim();
+  if (!url) { $('ytUrl').focus(); return; }
+  if (!/^https?:\/\//i.test(url)) { alert('That does not look like a link — paste the whole YouTube address.'); return; }
+  const fd = new FormData();
+  fd.append('url', url);
+  submitStems(fd);
+  $('ytUrl').value = '';
+}
+$('stemGo').addEventListener('click', submitYt);
+$('ytUrl').addEventListener('keydown', e => { if (e.key === 'Enter') submitYt(); });
+$('stemLibrary').addEventListener('change', () => { const id = $('stemLibrary').value; if (id) openJob(id); });
+$('stemDelete').addEventListener('click', async () => {
+  if (!stemJob) return;
+  if (!confirm('Delete the split of "' + stemJob.a.title + '" from the engine? (Your song is not affected.)')) return;
+  stopStems();
+  try { await api('/jobs/' + stemJob.id, { method: 'DELETE' }); } catch (e) {}
+  stemJob = null;
+  localStorage.removeItem('soundchop.stemJob');
+  $('stemResult').style.display = 'none';
+  $('stemLibrary').value = '';
+  refreshLibrary();
+});
+$('stopBtn').addEventListener('click', stopStems);
+let stemResizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(stemResizeTimer);
+  stemResizeTimer = setTimeout(() => { if (stemJob) { const g = gridTimes(); drawOverview(); for (const n of Object.keys(stemJob.lanes)) drawLane(n, g); } }, 150);
+});
+refreshEngine();
 
 /* ============================= wire up ============================= */
 $('playBtn').addEventListener('click', () => playing ? stop() : play());
