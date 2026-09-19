@@ -4,6 +4,20 @@ A free, kid-friendly music studio that runs entirely in your browser. One file, 
 
 Built by a dad and Claude for a kid who loves making music.
 
+## The journey
+
+SOUNDchop is laid out as three stages, left to right across the top of the console:
+
+1. **01 GRAB** — paste a YouTube link, see what it is, take the video, the sound, or both.
+2. **02 X-RAY** — split the song into stems, read the notes and drum hits, loop any bars, and
+   **layer the stems straight into the studio** (stretched to your tempo) to build on top of them.
+3. **03 STUDIO** — Channel Rack, Sampler and Piano Roll: your own beats, chops and melodies.
+
+The transport at the top runs everything: Play, Stop, **Rec** (records whatever you hear into a WAV,
+including pads you tap live), a **scrubber** you can drag to jump around the loop, tempo and length.
+The MAGI triad shows what the engine on the PC is doing. The look follows the PRIZM design language
+(true black, neutral type, semantic accents, hard edges) — NERV console, not a costume.
+
 ## What it does
 
 - 🥁 **Drums · Channel Rack** — six synthesized drum sounds on a classic step grid
