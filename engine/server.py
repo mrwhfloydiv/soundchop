@@ -1,15 +1,18 @@
 """
-SOUNDchop Engine - the local helper that splits songs into stems and reads their notes.
+SOUNDchop Engine - the local helper that grabs songs from YouTube (ZigTube), splits songs
+into stems and reads their notes.
 
 Start it with START ENGINE.bat (Windows) or:  python engine/server.py
 It serves the SOUNDchop app itself at http://localhost:4173 and, on your home
 network, at http://<this PC's address>:4173 for the iPad.
 
-Nothing leaves this computer. Songs and stems are kept in
-%LOCALAPPDATA%\\SOUNDchop\\jobs (override with SOUNDCHOP_DATA).
+Nothing leaves this computer. Split songs live in %LOCALAPPDATA%\\SOUNDchop\\jobs
+(override with SOUNDCHOP_DATA); YouTube grabs land in Desktop\\ZigTube\\<title>
+(override with SOUNDCHOP_GRAB_DIR).
 """
 from __future__ import annotations
 
+import ctypes
 import io
 import json
 import os
@@ -32,19 +35,39 @@ ROOT = HERE.parent                       # the folder with index.html
 sys.path.insert(0, str(HERE))
 DATA = Path(os.environ.get('SOUNDCHOP_DATA') or Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SOUNDchop')
 JOBS = DATA / 'jobs'
+GRABS = DATA / 'grabs'
 JOBS.mkdir(parents=True, exist_ok=True)
+GRABS.mkdir(parents=True, exist_ok=True)
 PORT = int(os.environ.get('SOUNDCHOP_PORT', '4173'))
 HOST = os.environ.get('SOUNDCHOP_HOST', '0.0.0.0')
-VERSION = '1.0'
+VERSION = '1.1'
+AUDIO_EXTS = ('.mp3', '.wav', '.m4a', '.webm', '.opus', '.ogg', '.flac', '.aac')
+VIDEO_EXTS = ('.mp4', '.mkv', '.mov')
+
+
+def desktop_dir() -> Path:
+    try:
+        buf = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 0x0010, None, 0, buf) == 0 and buf.value:
+            return Path(buf.value)
+    except Exception:
+        pass
+    return Path.home() / 'Desktop'
+
+
+GRAB_OUT = Path(os.environ.get('SOUNDCHOP_GRAB_DIR') or desktop_dir() / 'ZigTube')
 
 app = Flask(__name__, static_folder=None)
 app.config['MAX_CONTENT_LENGTH'] = 300 * 1024 * 1024
 
 jobs: dict[str, dict] = {}
+grabs: dict[str, dict] = {}
 jobs_lock = threading.Lock()
 work = queue.Queue()
+grab_work = queue.Queue()
 engine_info = {'device': 'starting', 'gpu': None, 'ready': False, 'error': None}
 current_job = {'id': None}
+current_grab = {'id': None}
 
 
 # ------------------------------------------------------------------ helpers
@@ -66,14 +89,31 @@ def lan_ips() -> list[str]:
     return ips
 
 
+JOB_KEYS = ('id', 'title', 'state', 'stage', 'progress', 'message', 'error', 'created', 'preset', 'polish',
+            'duration', 'source', 'bpm', 'key')
+GRAB_KEYS = ('id', 'title', 'url', 'what', 'height', 'audio', 'state', 'progress', 'message', 'error', 'created',
+             'folder', 'files', 'thumbnail', 'duration')
+
+
 def public(job: dict) -> dict:
-    keys = ('id', 'title', 'state', 'stage', 'progress', 'message', 'error', 'created', 'preset', 'polish', 'duration', 'source')
-    return {k: job.get(k) for k in keys}
+    return {k: job.get(k) for k in JOB_KEYS}
 
 
-def save_job(job: dict) -> None:
+def public_grab(g: dict) -> dict:
+    out = {k: g.get(k) for k in GRAB_KEYS}
+    files = []
+    for name in g.get('files') or []:
+        p = Path(g.get('folder') or '') / name
+        files.append({'name': name, 'size': p.stat().st_size if p.exists() else 0,
+                      'url': f"/api/grab/{g['id']}/files/{name}"})
+    out['files'] = files
+    return out
+
+
+def save_json(path: Path, data: dict) -> None:
     try:
-        (JOBS / job['id'] / 'job.json').write_text(json.dumps(public(job)), encoding='utf-8')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data), encoding='utf-8')
     except Exception:
         pass
 
@@ -89,7 +129,7 @@ def set_state(job: dict, state: str, progress: float | None = None, message: str
     job['updated'] = time.time()
 
 
-def load_existing_jobs() -> None:
+def load_existing() -> None:
     for d in sorted(JOBS.iterdir()) if JOBS.exists() else []:
         jf = d / 'job.json'
         if not jf.exists():
@@ -99,9 +139,29 @@ def load_existing_jobs() -> None:
         except Exception:
             continue
         if j.get('state') == 'done' and (d / 'analysis.json').exists():
+            if j.get('bpm') is None:   # splits made before tempo/key were kept on the record
+                try:
+                    a = json.loads((d / 'analysis.json').read_text(encoding='utf-8'))
+                    j['bpm'] = a.get('bpm')
+                    j['key'] = (a.get('key') or {}).get('name')
+                except Exception:
+                    pass
             jobs[j['id']] = j
         else:
             shutil.rmtree(d, ignore_errors=True)   # half-finished from a previous run
+    for d in sorted(GRABS.iterdir()) if GRABS.exists() else []:
+        gf = d / 'grab.json'
+        if not gf.exists():
+            continue
+        try:
+            g = json.loads(gf.read_text(encoding='utf-8'))
+        except Exception:
+            continue
+        if g.get('state') == 'done' and g.get('folder') and Path(g['folder']).exists():
+            g['files'] = [n for n in g.get('files') or [] if (Path(g['folder']) / n).exists()]
+            grabs[g['id']] = g
+        else:
+            shutil.rmtree(d, ignore_errors=True)
 
 
 def safe_name(name: str) -> str:
@@ -109,37 +169,11 @@ def safe_name(name: str) -> str:
     return (name[:120] or 'song')
 
 
-def download_url(url: str, job_dir: Path, prog) -> tuple[Path, str]:
-    import yt_dlp
-    from pipeline import MAX_MINUTES
-
-    def hook(d):
-        if d.get('status') == 'downloading':
-            tot = d.get('total_bytes') or d.get('total_bytes_estimate') or 0
-            got = d.get('downloaded_bytes') or 0
-            prog(got / tot if tot else 0.0)
-
-    opts = {'format': 'bestaudio/best', 'outtmpl': str(job_dir / 'source.%(ext)s'), 'noplaylist': True,
-            'quiet': True, 'no_warnings': True, 'progress_hooks': [hook], 'retries': 3}
-    with yt_dlp.YoutubeDL(opts) as y:
-        info = y.extract_info(url, download=False)
-        if info.get('_type') == 'playlist' and info.get('entries'):
-            info = info['entries'][0]
-        dur = info.get('duration') or 0
-        if dur > MAX_MINUTES * 60:
-            raise RuntimeError(f'That video is over {MAX_MINUTES} minutes - please pick a shorter one.')
-        title = info.get('title') or 'YouTube song'
-        info = y.extract_info(info.get('webpage_url') or url, download=True)
-        path = Path(y.prepare_filename(info))
-    if not path.exists():
-        cands = list(job_dir.glob('source.*'))
-        if not cands:
-            raise RuntimeError('The download did not produce an audio file.')
-        path = cands[0]
-    return path, title
+def new_id() -> str:
+    return time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:6]
 
 
-# ------------------------------------------------------------------- worker
+# ------------------------------------------------------------ stems worker
 def worker() -> None:
     try:
         import torch
@@ -154,6 +188,7 @@ def worker() -> None:
         print('ENGINE FAILED TO LOAD:', repr(e), flush=True)
         traceback.print_exc()
         return
+    import grab as grabmod
     import pipeline
     while True:
         jid = work.get()
@@ -167,26 +202,53 @@ def worker() -> None:
             src = job_dir / job['src'] if job.get('src') else None
             if job.get('url'):
                 set_state(job, 'running', 0.0, 'Fetching from YouTube...', 'download')
-                src, title = download_url(job['url'], job_dir, lambda f: set_state(job, 'running', 0.02 * f, 'Fetching from YouTube...'))
-                job['title'] = safe_name(title)
-                save_job(job)
+                res = grabmod.download(job['url'], 'audio', None, 'orig', job_dir,
+                                       lambda f, m: set_state(job, 'running', 0.03 * f, 'Fetching from YouTube...'))
+                src = Path(res['folder']) / res['files'][0]
+                job['title'] = safe_name(res['title'])
+                save_json(job_dir / 'job.json', public(job))
 
             def prog(frac, msg):
                 set_state(job, 'running', 0.03 + 0.97 * frac, msg, 'process')
 
             info = pipeline.process_job(job_dir, src, job['preset'], job['polish'], prog, job['title'])
             job['duration'] = info['duration']
+            job['bpm'] = info.get('bpm')
+            job['key'] = (info.get('key') or {}).get('name')
             set_state(job, 'done', 1.0, 'Done!', 'done')
         except Exception as e:
             traceback.print_exc()
-            msg = str(e) or repr(e)
-            if 'yt_dlp' in type(e).__module__ or 'DownloadError' in type(e).__name__:
-                msg = 'Could not fetch that YouTube link. ' + re.sub(r'\x1b\[[0-9;]*m', '', msg)[:300]
-            job['error'] = msg
-            set_state(job, 'error', 0.0, msg, 'error')
+            job['error'] = grabmod.friendly_error(e)
+            set_state(job, 'error', 0.0, job['error'], 'error')
         finally:
             current_job['id'] = None
-            save_job(job)
+            save_json(job_dir / 'job.json', public(job))
+
+
+# ------------------------------------------------------------- grab worker
+def grab_worker() -> None:
+    import grab as grabmod
+    while True:
+        gid = grab_work.get()
+        g = grabs.get(gid)
+        if not g:
+            continue
+        current_grab['id'] = gid
+        try:
+            set_state(g, 'running', 0.0, 'Connecting to YouTube...')
+            res = grabmod.download(g['url'], g['what'], g.get('height'), g.get('audio') or 'mp3', GRAB_OUT,
+                                   lambda f, m: set_state(g, 'running', f, m), g.get('title') or '')
+            g['folder'] = res['folder']
+            g['files'] = res['files']
+            g['title'] = safe_name(res['title'])
+            set_state(g, 'done', 1.0, 'Done!')
+        except Exception as e:
+            traceback.print_exc()
+            g['error'] = grabmod.friendly_error(e)
+            set_state(g, 'error', 0.0, g['error'])
+        finally:
+            current_grab['id'] = None
+            save_json(GRABS / gid / 'grab.json', {k: g.get(k) for k in GRAB_KEYS})
 
 
 # ---------------------------------------------------------------------- api
@@ -211,9 +273,11 @@ def health():
     return jsonify(ok=True, engine='SOUNDchop Engine', version=VERSION, ready=engine_info['ready'],
                    device=engine_info['device'], gpu=engine_info['gpu'], error=engine_info['error'],
                    busy=current_job['id'] is not None, queued=work.qsize(), presets=PRESETS,
+                   grab_busy=current_grab['id'] is not None, grab_dir=str(GRAB_OUT),
                    urls=[f'http://{ip}:{PORT}' for ip in lan_ips()])
 
 
+# ---- stems jobs
 @app.get('/api/jobs')
 def list_jobs():
     with jobs_lock:
@@ -231,10 +295,11 @@ def create_job():
         preset = 'best'
     polish = request.form.get('polish', '1') not in ('0', 'false', 'no', '')
     url = (request.form.get('url') or '').strip()
+    grab_id = (request.form.get('grab_id') or '').strip()
     f = request.files.get('file')
-    if not url and not f:
-        return jsonify(error='Send a file or a YouTube link.'), 400
-    jid = time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:6]
+    if not url and not f and not grab_id:
+        return jsonify(error='Send a file, a YouTube link, or a grab id.'), 400
+    jid = new_id()
     job_dir = JOBS / jid
     job_dir.mkdir(parents=True)
     job = {'id': jid, 'state': 'queued', 'stage': 'queued', 'progress': 0.0, 'message': 'Waiting in line...',
@@ -247,6 +312,18 @@ def create_job():
         job['title'] = safe_name(request.form.get('title') or Path(f.filename or 'song').stem)
         job['source'] = 'file'
         f.save(job_dir / job['src'])
+    elif grab_id:
+        g = grabs.get(grab_id)
+        names = (g or {}).get('files') or []
+        pick = next((n for n in names if n.lower().endswith(AUDIO_EXTS)), None) or \
+               next((n for n in names if n.lower().endswith(VIDEO_EXTS)), None)
+        if not g or not pick or not (Path(g['folder']) / pick).exists():
+            shutil.rmtree(job_dir, ignore_errors=True)
+            return jsonify(error='That grab has no audio or video file to split.'), 400
+        job['src'] = 'source' + Path(pick).suffix.lower()
+        shutil.copyfile(Path(g['folder']) / pick, job_dir / job['src'])
+        job['title'] = safe_name(request.form.get('title') or g.get('title') or Path(pick).stem)
+        job['source'] = 'youtube'
     else:
         if not re.match(r'^https?://', url):
             shutil.rmtree(job_dir, ignore_errors=True)
@@ -256,7 +333,7 @@ def create_job():
         job['source'] = 'youtube'
     with jobs_lock:
         jobs[jid] = job
-    save_job(job)
+    save_json(job_dir / 'job.json', public(job))
     work.put(jid)
     return jsonify(public(job)), 202
 
@@ -322,6 +399,98 @@ def job_audio(jid, name):
     return send_file(buf, mimetype='audio/wav', download_name=f'{name}.wav')
 
 
+# ---- ZigTube grabs
+@app.get('/api/grab/probe')
+def grab_probe():
+    import grab as grabmod
+    url = (request.args.get('url') or '').strip()
+    if not re.match(r'^https?://', url):
+        return jsonify(error='That does not look like a link.'), 400
+    try:
+        return jsonify(grabmod.probe(url))
+    except Exception as e:
+        return jsonify(error=grabmod.friendly_error(e)), 400
+
+
+@app.get('/api/grab')
+def list_grabs():
+    items = sorted(grabs.values(), key=lambda g: g.get('created', 0), reverse=True)
+    return jsonify([public_grab(g) for g in items[:50]])
+
+
+@app.post('/api/grab')
+def create_grab():
+    url = (request.form.get('url') or '').strip()
+    if not re.match(r'^https?://', url):
+        return jsonify(error='That does not look like a link.'), 400
+    what = request.form.get('what', 'both')
+    if what not in ('video', 'audio', 'both'):
+        what = 'both'
+    height = request.form.get('height', type=int)
+    audio = request.form.get('audio', 'mp3')
+    if audio not in ('mp3', 'wav', 'm4a', 'orig'):
+        audio = 'mp3'
+    gid = new_id()
+    (GRABS / gid).mkdir(parents=True)
+    g = {'id': gid, 'url': url, 'what': what, 'height': height, 'audio': audio, 'state': 'queued',
+         'progress': 0.0, 'message': 'Waiting in line...', 'error': None, 'created': time.time(),
+         'title': safe_name(request.form.get('title') or ''), 'thumbnail': request.form.get('thumbnail') or None,
+         'duration': request.form.get('duration', type=float), 'folder': None, 'files': []}
+    grabs[gid] = g
+    save_json(GRABS / gid / 'grab.json', {k: g.get(k) for k in GRAB_KEYS})
+    grab_work.put(gid)
+    return jsonify(public_grab(g)), 202
+
+
+def get_grab(gid: str) -> dict:
+    if not re.fullmatch(r'[0-9A-Za-z\-]+', gid or ''):
+        abort(404)
+    g = grabs.get(gid)
+    if not g:
+        abort(404)
+    return g
+
+
+@app.get('/api/grab/<gid>')
+def grab_status(gid):
+    return jsonify(public_grab(get_grab(gid)))
+
+
+@app.delete('/api/grab/<gid>')
+def grab_delete(gid):
+    """Forgets the grab in the engine's list; the files on the Desktop are left alone."""
+    g = get_grab(gid)
+    if g.get('state') == 'running':
+        return jsonify(error='That one is still downloading.'), 409
+    grabs.pop(gid, None)
+    shutil.rmtree(GRABS / gid, ignore_errors=True)
+    return jsonify(ok=True)
+
+
+@app.get('/api/grab/<gid>/files/<path:name>')
+def grab_file(gid, name):
+    g = get_grab(gid)
+    if name not in (g.get('files') or []) or not g.get('folder'):
+        abort(404)
+    p = Path(g['folder']) / name
+    if not p.exists():
+        abort(404)
+    return send_file(p, conditional=True, as_attachment=True, download_name=name)
+
+
+@app.post('/api/grab/<gid>/open')
+def grab_open(gid):
+    g = get_grab(gid)
+    folder = g.get('folder')
+    if not folder or not Path(folder).exists():
+        return jsonify(error='That folder is gone.'), 404
+    try:
+        os.startfile(folder)  # type: ignore[attr-defined]
+    except Exception as e:
+        return jsonify(error=str(e)), 500
+    return jsonify(ok=True)
+
+
 # ---------------------------------------------------------------- the app
 @app.get('/')
 def index():
@@ -336,14 +505,17 @@ def static_files(filename):
 
 
 def main() -> None:
-    load_existing_jobs()
+    load_existing()
+    GRAB_OUT.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=worker, daemon=True, name='engine-worker').start()
+    threading.Thread(target=grab_worker, daemon=True, name='grab-worker').start()
     urls = [f'http://localhost:{PORT}'] + [f'http://{ip}:{PORT}' for ip in lan_ips()]
     print('=' * 60)
     print('  SOUNDchop Engine is running.  Keep this window open.')
     print('  On this PC:      ', urls[0])
     for u in urls[1:]:
         print('  iPad / phone:    ', u, '  (same Wi-Fi)')
+    print('  YouTube grabs:   ', GRAB_OUT)
     print('  Songs & stems:   ', JOBS)
     print('  Press Ctrl+C to stop.')
     print('=' * 60, flush=True)

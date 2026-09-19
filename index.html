@@ -104,6 +104,16 @@
   #keysCanvas { position: sticky; left: 0; z-index: 2; display: block; }
   #rollCanvas { display: block; touch-action: none; cursor: crosshair; }
 
+  /* ZigTube grab */
+  .ztlogo { height: 22px; width: auto; vertical-align: middle; margin-right: 4px; border-radius: 4px; }
+  .grabinfo { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+  .grabinfo img { width: 128px; height: 72px; object-fit: cover; border-radius: 8px; background: #14171d; flex: 0 0 auto; }
+  .grabtext b { color: #fff; font-size: 15px; display: block; margin-bottom: 3px; }
+  .muted { color: #8a8aa5; font-size: 13px; }
+  .muted code { background: #2a303a; padding: 2px 6px; border-radius: 5px; color: #ffb763; font-size: 12px; }
+  #grabUrl { flex: 1; min-width: 200px; }
+  #grabFiles a.mini { text-decoration: none; background: #2f7dd1; padding: 6px 10px; font-size: 13px; border-radius: 6px; color: #fff; }
+
   /* stems / song x-ray */
   .engdot { width: 10px; height: 10px; border-radius: 50%; background: #5a6272; display: inline-block; flex: 0 0 auto; }
   .engdot.on { background: #7dff8a; box-shadow: 0 0 8px #7dff8a88; }
@@ -111,8 +121,6 @@
   .stemsintro { color: #8a8aa5; font-size: 14px; line-height: 1.5; }
   .stemsintro code { background: #2a303a; padding: 2px 6px; border-radius: 5px; color: #ffb763; font-size: 13px; }
   .stemform { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-  #ytUrl { flex: 1; min-width: 180px; }
-  #stemGo { background: #7a4dff; }
   .stemprog { margin-top: 12px; }
   .stemprog .bar { height: 12px; background: #14171d; border-radius: 6px; overflow: hidden; }
   .stemprog .fill { height: 100%; width: 0; background: linear-gradient(90deg, #ff9531, #ffb763); transition: width .5s; }
@@ -200,6 +208,42 @@
     <input type="file" id="sampleInput" accept="audio/*" style="display:none">
   </section>
 
+  <section class="panel" id="grabPanel">
+    <h2><img src="assets/zigtube_logo.png" alt="" class="ztlogo" onerror="this.style.display='none'"> ZigTube &middot; <span class="flname">Grab from YouTube</span> <span class="spacer"></span>
+      <span class="ctl" id="grabOff">needs the engine (see Stems below)</span>
+    </h2>
+    <div id="grabForm" style="display:none">
+      <div class="stemform">
+        <input type="text" id="grabUrl" placeholder="Paste a YouTube link (watch, short, or youtu.be)" data-hint="Paste any YouTube link, then Connect to see what it is and what sizes it comes in">
+        <button id="grabConnect" style="font-size:13px;padding:7px 14px;background:#7a4dff" data-hint="Read the link: title, length, and the video sizes YouTube offers">&#128279; Connect</button>
+      </div>
+      <div class="grabinfo" id="grabInfo" style="display:none">
+        <img id="grabThumb" alt="">
+        <div class="grabtext"><b id="grabTitle"></b><div class="muted" id="grabMeta"></div></div>
+      </div>
+      <div class="stemform" id="grabChoices" style="display:none">
+        <span class="muted">What do you want?</span>
+        <select id="grabHeight" data-hint="Video size &mdash; 1080p plays everywhere; 4K is huge and needs a modern player"></select>
+        <button class="mini send" id="grabVideo" data-hint="Save the video as an MP4 at that size (video + sound together)">&#127916; Video</button>
+        <select id="grabAudioFmt" data-hint="MP3 320 for everyday use; WAV for editing; Original keeps exactly what YouTube sent (usually Opus, the best it has)">
+          <option value="mp3" selected>MP3 (320 kbps)</option>
+          <option value="wav">WAV (for editing)</option>
+          <option value="m4a">M4A (AAC)</option>
+          <option value="orig">Original (best YouTube has)</option>
+        </select>
+        <button class="mini send" id="grabAudio" data-hint="Save just the sound">&#127911; Audio</button>
+        <button class="mini send" id="grabBoth" data-hint="Save the video AND a separate sound file">&#127916;+&#127911; Both</button>
+        <button class="mini" id="grabSplit" style="background:#ff9531;color:#181818" data-hint="Send this song to the Stems engine: vocals, drums, bass, guitar, piano &mdash; plus the notes">&#129516; Split into stems</button>
+      </div>
+      <div class="stemprog" id="grabProg" style="display:none"><div class="bar"><div class="fill" id="grabFill"></div></div><div class="msg" id="grabMsg"></div></div>
+      <div id="grabDone" style="display:none">
+        <div class="stemform" id="grabFiles"></div>
+        <div class="muted" style="margin-top:6px">Saved in <code id="grabFolder"></code> <button class="mini" id="grabOpen" style="margin-left:6px" data-hint="Open that folder on the PC">&#128193; Open folder</button></div>
+      </div>
+      <div class="muted" style="margin-top:8px" id="grabRecentWrap">Recent grabs: <select id="grabRecent"><option value="">&hellip;</option></select></div>
+    </div>
+  </section>
+
   <section class="panel" id="stemsPanel">
     <h2>&#129516; Stems &middot; <span class="flname">Song X-Ray</span> <span class="spacer"></span>
       <span class="engdot" id="engineDot"></span><span class="ctl" id="engineText">Looking for the engine&hellip;</span>
@@ -207,9 +251,7 @@
     <div class="stemsintro" id="stemsIntro"></div>
     <div class="stemform" id="stemForm" style="display:none">
       <button class="mini" id="stemFileBtn" style="font-size:13px;padding:7px 12px" data-hint="Pick a song (MP3, WAV, M4A&hellip;) &mdash; the engine splits it into vocals, drums, bass, guitar, piano and other, then reads the notes each one plays">&#128193; Split a song file</button>
-      <span style="color:#74809a">or</span>
-      <input type="text" id="ytUrl" placeholder="Paste a YouTube link" data-hint="Paste a YouTube link &mdash; the engine fetches the sound and splits it">
-      <button id="stemGo" style="font-size:13px;padding:7px 12px" data-hint="Fetch that link and split it">&#129516; Split it</button>
+      <span style="color:#74809a">or grab a YouTube link in ZigTube above</span>
       <select id="stemPreset" data-hint="Best = highest quality, about a minute per song on a good graphics card. Quick = 4 stems, fastest">
         <option value="best" selected>Best (6 stems)</option>
         <option value="full">Full band (6 stems, faster)</option>
@@ -1427,8 +1469,10 @@ $('waveCanvas').addEventListener('pointercancel', () => { waveDrag = null; });
 async function restoreSample() {
   if (!state.sample) { buildChopUI(); return; }
   if (sampleBuffer && lastSampleName === state.sample.name) { buildChopUI(); return; }
-  const rec = (await idbGet('song:' + state.name)) || (await idbGet('current'));
-  if (rec && rec.bytes && rec.name === state.sample.name) {
+  // the saved-song record and the "current" record can hold different samples — use whichever matches
+  const cands = [await idbGet('song:' + state.name), await idbGet('current')];
+  const rec = cands.find(r => r && r.bytes && r.name === state.sample.name);
+  if (rec) {
     try { await setSampleFromBytes(rec.name, rec.bytes, true); return; } catch (e) {}
   }
   sampleBuffer = null;
@@ -1690,6 +1734,158 @@ function generateSong() {
   loadState(s);
 }
 
+/* ============================= ZigTube — grab from YouTube ============================= */
+/* The original ZigTube.exe lives on inside the engine (engine/grab.py): paste a link, Connect,
+   then take the video (up to 4K), the sound, both, or send it straight to the Stems engine. */
+const grab = { info: null, job: null, poll: null };
+const fmtBytes = b => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB';
+function renderGrabStatus() {
+  const on = !!engine.url;
+  $('grabForm').style.display = on ? '' : 'none';
+  $('grabOff').style.display = on ? 'none' : '';
+  if (on) refreshGrabRecent();
+}
+async function refreshGrabRecent() {
+  try {
+    const list = await (await api('/grab')).json();
+    const sel = $('grabRecent');
+    sel.innerHTML = '<option value="">' + (list.length ? 'pick one…' : 'nothing yet') + '</option>';
+    for (const g of list) {
+      const o = document.createElement('option');
+      o.value = g.id;
+      o.textContent = (g.title || g.url) + ' — ' + { video: 'video', audio: 'audio', both: 'video + audio' }[g.what];
+      sel.appendChild(o);
+    }
+    $('grabRecentWrap').style.display = list.length ? '' : 'none';
+  } catch (e) {}
+}
+async function grabConnect() {
+  const url = $('grabUrl').value.trim();
+  if (!url) { $('grabUrl').focus(); return; }
+  if (!/^https?:\/\//i.test(url)) { alert('Paste the whole link, starting with https://'); return; }
+  const btn = $('grabConnect');
+  btn.disabled = true; btn.textContent = 'Connecting…';
+  $('grabInfo').style.display = 'none'; $('grabChoices').style.display = 'none'; $('grabDone').style.display = 'none';
+  grab.info = null;
+  try {
+    const r = await api('/grab/probe?url=' + encodeURIComponent(url));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Could not read that link.');
+    grab.info = j;
+    $('grabThumb').src = j.thumbnail || '';
+    $('grabThumb').style.display = j.thumbnail ? '' : 'none';
+    $('grabTitle').textContent = j.title;
+    $('grabMeta').textContent = [j.uploader, j.duration ? fmtTime(j.duration) : '',
+      j.heights.length ? 'up to ' + (j.heights[0] >= 2160 ? '4K' : j.heights[0] + 'p') + (j.fps > 30 ? ' ' + j.fps + 'fps' : '') : '',
+      j.best_audio_kbps ? 'sound ' + j.best_audio_kbps + ' kbps' : ''].filter(Boolean).join(' · ');
+    const sel = $('grabHeight');
+    sel.innerHTML = '';
+    for (const h of j.heights) {
+      const o = document.createElement('option');
+      o.value = h;
+      o.textContent = h >= 4320 ? '8K (' + h + 'p)' : h >= 2160 ? '4K (' + h + 'p)' : h + 'p' + (h === 1080 ? ' (Full HD)' : h === 720 ? ' (HD)' : '');
+      if (h === 1080 || (!j.heights.includes(1080) && h === j.heights[0])) o.selected = true;
+      sel.appendChild(o);
+    }
+    $('grabInfo').style.display = '';
+    $('grabChoices').style.display = '';
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    btn.disabled = false; btn.innerHTML = '&#128279; Connect';
+  }
+}
+function grabShowProgress(on, msg, frac) {
+  $('grabProg').style.display = on ? '' : 'none';
+  for (const id of ['grabVideo', 'grabAudio', 'grabBoth']) $(id).disabled = on;
+  if (on) { $('grabFill').style.width = Math.round((frac || 0) * 100) + '%'; $('grabMsg').textContent = (msg || '') + (frac ? '  ·  ' + Math.round(frac * 100) + '%' : ''); }
+}
+async function grabStart(what) {
+  if (!grab.info) return;
+  const fd = new FormData();
+  fd.append('url', grab.info.url);
+  fd.append('what', what);
+  fd.append('height', $('grabHeight').value || '');
+  fd.append('audio', $('grabAudioFmt').value);
+  fd.append('title', grab.info.title);
+  if (grab.info.thumbnail) fd.append('thumbnail', grab.info.thumbnail);
+  if (grab.info.duration) fd.append('duration', grab.info.duration);
+  $('grabDone').style.display = 'none';
+  grabShowProgress(true, 'Sending to the engine…', 0);
+  try {
+    const r = await api('/grab', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'The engine said no.');
+    grabWatch(j.id);
+  } catch (e) {
+    grabShowProgress(false);
+    alert('Could not start: ' + e.message);
+  }
+}
+function grabWatch(id) {
+  clearTimeout(grab.poll);
+  const tick = async () => {
+    let j;
+    try { j = await (await api('/grab/' + id)).json(); }
+    catch (e) { $('grabMsg').textContent = 'Lost contact with the engine — retrying…'; grab.poll = setTimeout(tick, 2500); return; }
+    grab.job = j;
+    if (j.state === 'done') { grabShowProgress(false); grabRenderDone(j); refreshGrabRecent(); return; }
+    if (j.state === 'error') { grabShowProgress(false); alert('Could not grab that: ' + (j.error || j.message)); return; }
+    grabShowProgress(true, j.message, j.progress);
+    grab.poll = setTimeout(tick, 700);
+  };
+  tick();
+}
+function grabRenderDone(j) {
+  const box = $('grabFiles');
+  box.innerHTML = '';
+  for (const f of j.files) {
+    const a = document.createElement('a');
+    a.className = 'mini';
+    a.href = engine.url + f.url;
+    a.download = f.name;
+    a.textContent = '⬇ ' + f.name + ' (' + fmtBytes(f.size) + ')';
+    a.setAttribute('data-hint', 'Download this file to this device (it is already saved on the PC)');
+    box.appendChild(a);
+  }
+  $('grabFolder').textContent = j.folder || '';
+  $('grabDone').style.display = '';
+}
+function grabSplit() {
+  if (!grab.info) return;
+  const fd = new FormData();
+  const done = grab.job && grab.job.state === 'done' && grab.job.url === grab.info.url && grab.job.files.length;
+  if (done) fd.append('grab_id', grab.job.id); else fd.append('url', grab.info.url);
+  fd.append('title', grab.info.title);
+  submitStems(fd);
+  $('stemsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('grabConnect').addEventListener('click', grabConnect);
+$('grabUrl').addEventListener('keydown', e => { if (e.key === 'Enter') grabConnect(); });
+$('grabVideo').addEventListener('click', () => grabStart('video'));
+$('grabAudio').addEventListener('click', () => grabStart('audio'));
+$('grabBoth').addEventListener('click', () => grabStart('both'));
+$('grabSplit').addEventListener('click', grabSplit);
+$('grabOpen').addEventListener('click', async () => {
+  if (!grab.job) return;
+  try { const r = await api('/grab/' + grab.job.id + '/open', { method: 'POST' }); if (!r.ok) alert('Could not open the folder from here — it is on the PC: ' + grab.job.folder); }
+  catch (e) {}
+});
+$('grabRecent').addEventListener('change', async () => {
+  const id = $('grabRecent').value;
+  if (!id) return;
+  try {
+    const j = await (await api('/grab/' + id)).json();
+    grab.job = j;
+    grab.info = { url: j.url, title: j.title, thumbnail: j.thumbnail, duration: j.duration, heights: [], uploader: '', fps: null, best_audio_kbps: null };
+    $('grabUrl').value = j.url;
+    $('grabThumb').src = j.thumbnail || ''; $('grabThumb').style.display = j.thumbnail ? '' : 'none';
+    $('grabTitle').textContent = j.title; $('grabMeta').textContent = (j.duration ? fmtTime(j.duration) + ' · ' : '') + 'grabbed earlier — press Connect to pick a different size';
+    $('grabInfo').style.display = ''; $('grabChoices').style.display = 'none';
+    grabRenderDone(j);
+  } catch (e) {}
+});
+
 /* ============================= stems / song x-ray ============================= */
 /* Talks to the SOUNDchop Engine (engine/server.py) running on the PC: it splits a song
    into stems with Demucs, cleans them up, and reads the notes / drum hits out of each. */
@@ -1749,7 +1945,7 @@ async function refreshEngine() {
 }
 function renderEngineStatus() {
   const dot = $('engineDot'), txt = $('engineText'), intro = $('stemsIntro'), form = $('stemForm');
-  const blurb = 'Split any song into its parts &mdash; vocals, drums, bass, guitar, piano &mdash; and see the notes each one plays. Then send a beat to the Channel Rack, a melody to the Piano Roll, or a stem to the Chop pads.';
+  const blurb = 'Split any song into its parts &mdash; vocals, drums, bass, guitar, piano &mdash; and see the notes each one plays. Then send a beat to the Channel Rack, a melody to the Piano Roll, or a stem to the Chop pads. Pick a file here, or grab a YouTube link in ZigTube above.';
   if (engine.info) {
     const i = engine.info;
     dot.className = 'engdot ' + (i.ready ? (i.busy ? 'busy' : 'on') : '');
@@ -1768,6 +1964,7 @@ function renderEngineStatus() {
         : '');
     form.style.display = 'none';
   }
+  renderGrabStatus();
 }
 async function refreshLibrary() {
   try {
@@ -1779,7 +1976,7 @@ async function refreshLibrary() {
       const o = document.createElement('option');
       o.value = j.id;
       const d = new Date((j.created || 0) * 1000);
-      o.textContent = j.title + ' — ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      o.textContent = j.title + (j.bpm ? ' — ' + Math.round(j.bpm) + ' BPM' + (j.key ? ' · ' + j.key : '') : ' — ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
       sel.appendChild(o);
     }
     sel.value = cur;
@@ -1798,7 +1995,7 @@ async function restoreLastJob() {
 /* ---- submitting a song ---- */
 function showProgress(on, msg, frac) {
   $('stemProg').style.display = on ? '' : 'none';
-  $('stemGo').disabled = on; $('stemFileBtn').disabled = on;
+  $('stemFileBtn').disabled = on; $('grabSplit').disabled = on;
   if (on) setProgress(msg, frac);
 }
 function setProgress(msg, frac) {
@@ -2293,17 +2490,6 @@ $('stemFileInput').addEventListener('change', () => {
   fd.append('title', f.name.replace(/\.[^.]+$/, ''));
   submitStems(fd);
 });
-function submitYt() {
-  const url = $('ytUrl').value.trim();
-  if (!url) { $('ytUrl').focus(); return; }
-  if (!/^https?:\/\//i.test(url)) { alert('That does not look like a link — paste the whole YouTube address.'); return; }
-  const fd = new FormData();
-  fd.append('url', url);
-  submitStems(fd);
-  $('ytUrl').value = '';
-}
-$('stemGo').addEventListener('click', submitYt);
-$('ytUrl').addEventListener('keydown', e => { if (e.key === 'Enter') submitYt(); });
 $('stemLibrary').addEventListener('change', () => { const id = $('stemLibrary').value; if (id) openJob(id); });
 $('stemDelete').addEventListener('click', async () => {
   if (!stemJob) return;
