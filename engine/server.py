@@ -26,6 +26,7 @@ import time
 import traceback
 import uuid
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
@@ -372,47 +373,24 @@ def job_analysis(jid):
     return send_file(p, mimetype='application/json', conditional=True)
 
 
-@app.get('/api/jobs/<jid>/audio/<name>.wav')
-def job_audio(jid, name):
-    """Whole stem, or a cut of it: ?start=S&end=S (16-bit WAV).
-
-    Add &len=SECONDS to time-stretch the cut to exactly that length with the pitch kept
-    (Rubber Band R3, via pedalboard), and &shift=SEMITONES to transpose it. Stretched cuts
-    are cached on disk next to the job, so a window only costs CPU the first time.
-    """
-    get_job(jid)
-    if not re.fullmatch(r'[a-z]+', name):
-        abort(404)
-    p = JOBS / jid / ('mix.wav' if name == 'mix' else f'stems/{name}.wav')
-    if not p.exists():
-        abort(404)
-    start = request.args.get('start', type=float)
-    end = request.args.get('end', type=float)
-    target = request.args.get('len', type=float)
-    shift = request.args.get('shift', type=float) or 0.0
-    if start is None and end is None and not target and not shift:
-        return send_file(p, mimetype='audio/wav', conditional=True, download_name=f'{name}.wav')
+def stretch_to_cache(jid: str, name: str, start: float, end: float, target: float, shift: float):
+    """Cut [start, end) seconds of a stem, stretch it to exactly `target` seconds with the pitch kept
+    (Rubber Band R3 via pedalboard), transpose by `shift` semitones, and cache the result on disk.
+    Returns the cached file path. Cheap when the file already exists."""
     import numpy as np
     import soundfile as sf
+    p = JOBS / jid / ('mix.wav' if name == 'mix' else f'stems/{name}.wav')
     with sf.SoundFile(str(p)) as fh:
         sr = fh.samplerate
-        a = int(max(0.0, start or 0.0) * sr)
-        b = int(min(fh.frames, (end if end is not None else fh.frames / sr) * sr))
-        a = min(a, fh.frames)
-        if not target and not shift:
-            fh.seek(a)
-            data = fh.read(max(0, b - a), dtype='int16', always_2d=True)
-            buf = io.BytesIO()
-            sf.write(buf, data, sr, format='WAV', subtype='PCM_16')
-            buf.seek(0)
-            return send_file(buf, mimetype='audio/wav', download_name=f'{name}.wav')
-        target = max(0.5, min(120.0, target or (b - a) / sr))
+        a = min(int(max(0.0, start) * sr), fh.frames)
+        b = int(min(fh.frames, end * sr))
+        target = max(0.5, min(120.0, target))
         shift = max(-24.0, min(24.0, shift))
         cache_dir = JOBS / jid / 'cache'
         cache_dir.mkdir(exist_ok=True)
         cp = cache_dir / f'{name}_{a}_{b}_{int(round(target * 1000))}_{int(round(shift * 100))}.wav'
         if cp.exists():
-            return send_file(cp, mimetype='audio/wav', conditional=True, download_name=f'{name}.wav')
+            return cp
         fh.seek(a)
         x = fh.read(max(0, b - a), dtype='float32', always_2d=True).T
     n_out = int(round(target * sr))
@@ -436,8 +414,82 @@ def job_audio(jid, name):
     try:
         tmp.replace(cp)
     except Exception:
-        cp = tmp
-    return send_file(cp, mimetype='audio/wav', conditional=True, download_name=f'{name}.wav')
+        return tmp
+    return cp
+
+
+@app.get('/api/jobs/<jid>/audio/<name>.wav')
+def job_audio(jid, name):
+    """Whole stem, or a cut of it: ?start=S&end=S (16-bit WAV).
+
+    Add &len=SECONDS to time-stretch the cut to exactly that length with the pitch kept, and
+    &shift=SEMITONES to transpose it. Stretched cuts are cached next to the job.
+    """
+    get_job(jid)
+    if not re.fullmatch(r'[a-z]+', name):
+        abort(404)
+    p = JOBS / jid / ('mix.wav' if name == 'mix' else f'stems/{name}.wav')
+    if not p.exists():
+        abort(404)
+    start = request.args.get('start', type=float)
+    end = request.args.get('end', type=float)
+    target = request.args.get('len', type=float)
+    shift = request.args.get('shift', type=float) or 0.0
+    if start is None and end is None and not target and not shift:
+        return send_file(p, mimetype='audio/wav', conditional=True, download_name=f'{name}.wav')
+    import soundfile as sf
+    if target or shift:
+        with sf.SoundFile(str(p)) as fh:
+            frames, sr = fh.frames, fh.samplerate
+        end_s = end if end is not None else frames / sr
+        cp = stretch_to_cache(jid, name, start or 0.0, end_s, target or (end_s - (start or 0.0)), shift)
+        return send_file(cp, mimetype='audio/wav', conditional=True, download_name=f'{name}.wav')
+    with sf.SoundFile(str(p)) as fh:
+        sr = fh.samplerate
+        a = min(int(max(0.0, start or 0.0) * sr), fh.frames)
+        b = int(min(fh.frames, (end if end is not None else fh.frames / sr) * sr))
+        fh.seek(a)
+        data = fh.read(max(0, b - a), dtype='int16', always_2d=True)
+    buf = io.BytesIO()
+    sf.write(buf, data, sr, format='WAV', subtype='PCM_16')
+    buf.seek(0)
+    return send_file(buf, mimetype='audio/wav', download_name=f'{name}.wav')
+
+
+prewarm_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix='prewarm')
+prewarm_inflight: set = set()
+
+
+def _prewarm_one(jid, name, start, end, target, shift, key):
+    try:
+        stretch_to_cache(jid, name, start, end, target, shift)
+    except Exception as e:
+        print('prewarm failed:', name, repr(e), flush=True)
+    finally:
+        prewarm_inflight.discard(key)
+
+
+@app.post('/api/jobs/<jid>/prewarm')
+def job_prewarm(jid):
+    """Stretch every window of the song at the current tempo/key in the background, so jumping
+    anywhere in a layered song is instant. Body: {stems: [...], windows: [{start, end, len, shift}]}."""
+    get_job(jid)
+    body = request.get_json(silent=True) or {}
+    stems = [n for n in (body.get('stems') or []) if re.fullmatch(r'[a-z]+', str(n)) and (JOBS / jid / 'stems' / f'{n}.wav').exists()]
+    queued = 0
+    for w in (body.get('windows') or [])[:400]:
+        try:
+            start, end, target, shift = float(w['start']), float(w['end']), float(w['len']), float(w.get('shift') or 0.0)
+        except (KeyError, TypeError, ValueError):
+            continue
+        for name in stems:
+            key = f'{jid}/{name}/{start:.3f}/{end:.3f}/{target:.4f}/{shift:.2f}'
+            if key in prewarm_inflight:
+                continue
+            prewarm_inflight.add(key)
+            prewarm_pool.submit(_prewarm_one, jid, name, start, end, target, shift, key)
+            queued += 1
+    return jsonify(queued=queued, inflight=len(prewarm_inflight))
 
 
 # ---- ZigTube grabs

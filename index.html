@@ -2495,6 +2495,25 @@ function schedulePrefetch() {
     } catch (e) {}
   }, 1200);
 }
+let prewarmTimer = null;
+function schedulePrewarm() {
+  clearTimeout(prewarmTimer);
+  prewarmTimer = setTimeout(() => {
+    const job = stemJob;
+    if (!job || !engine.url || !layerOn()) return;
+    const w = job.win, saved = w.bar, windows = [];
+    const len = totalSteps() * stepDur(), shift = +$('stemShift').value || 0;
+    try {
+      for (let b = 0; b + w.bars <= job.a.bars.length; b += w.bars) {
+        w.bar = b;
+        const g = gridTimes();
+        windows.push({ start: +g[0].toFixed(3), end: +g[g.length - 1].toFixed(3), len: +len.toFixed(4), shift });
+      }
+    } finally { w.bar = saved; }
+    const stems = Object.keys(job.lanes).filter(n => job.a.stems[n] && job.a.stems[n].active !== false);
+    api('/jobs/' + job.id + '/prewarm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stems, windows }) }).catch(() => {});
+  }, 2500);
+}
 function resumeAfterLoad(wasPlaying) {
   if (!wasPlaying) return;
   if (stemsLayered()) { if (playing) stemsStartSynced(uiStep >= 0 ? uiStep : seekStep, audio.ctx.currentTime + 0.05); }
@@ -2512,6 +2531,7 @@ async function loadWindowAudio() {
     if (layerOn()) $('stemRate').textContent = layerRateText();
     resumeAfterLoad(wasPlaying);
     schedulePrefetch();
+    if (spec.layered) schedulePrewarm();
     return;
   }
   job.loading = spec.key;
@@ -2526,6 +2546,7 @@ async function loadWindowAudio() {
     if (layerOn()) $('stemRate').textContent = layerRateText();
     resumeAfterLoad(wasPlaying);
     schedulePrefetch();
+    if (spec.layered) schedulePrewarm();
   } catch (e) {
     if (job === stemJob) { job.loading = null; $('stemPlayBtn').innerHTML = '&#9654; Play stems'; }
   }
