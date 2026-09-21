@@ -358,6 +358,7 @@
         <span class="chip" id="stemChords" data-hint="The chords the song is playing in these bars"></span>
         <label class="layerlbl" id="stemLayerLbl" data-hint="Play these stems inside the studio loop, stretched to your tempo &mdash; build on top of a real song"><input type="checkbox" id="stemLayer"> Layer into studio</label>
         <span id="stemRate"></span>
+        <span class="ctl" id="stemShiftWrap" style="display:none" data-hint="Transpose the stems up or down in semitones &mdash; match a song to the key of yours">Key <select id="stemShift"><option value="-6">-6 st</option><option value="-5">-5 st</option><option value="-4">-4 st</option><option value="-3">-3 st</option><option value="-2">-2 st</option><option value="-1">-1 st</option><option value="0" selected>0 st</option><option value="1">+1 st</option><option value="2">+2 st</option><option value="3">+3 st</option><option value="4">+4 st</option><option value="5">+5 st</option><option value="6">+6 st</option></select></span>
         <span class="spacer"></span>
         <button class="mini" id="stemDelete" data-hint="Delete this split from the engine's library (frees up disk space)">Delete</button>
       </div>
@@ -2445,38 +2446,88 @@ function drawLane(name, g) {
 }
 
 /* ---- window audio + playback (loops the bars in view, perfectly in sync) ---- */
+function layerOn() { return !!(stemJob && $('stemLayer').checked); }
+function windowSpec() {
+  const g = gridTimes(), t0 = g[0], t1 = g[g.length - 1];
+  const layered = layerOn();
+  const len = layered ? totalSteps() * stepDur() : 0;
+  const shift = layered ? (+$('stemShift').value || 0) : 0;
+  return { t0, t1, len, shift, layered, key: t0.toFixed(3) + '-' + t1.toFixed(3) + (layered ? '|' + len.toFixed(4) + '|' + shift : '') };
+}
+function windowUrl(job, n, spec) {
+  let u = '/jobs/' + job.id + '/audio/' + n + '.wav?start=' + spec.t0.toFixed(3) + '&end=' + spec.t1.toFixed(3);
+  if (spec.layered) u += '&len=' + spec.len.toFixed(4) + '&shift=' + spec.shift;   // the engine stretches it, pitch kept
+  return u;
+}
+async function fetchWindowBufs(job, spec) {
+  const ctx = decodeCtx();
+  const out = {};
+  await Promise.all(Object.keys(job.lanes).map(async n => {
+    const st = job.a.stems[n];
+    if (st && st.active === false) {   // a silent stem costs nothing: no fetch, just silence of the right length
+      const secs = spec.layered ? spec.len : (spec.t1 - spec.t0);
+      out[n] = ctx.createBuffer(2, Math.max(1, Math.round(secs * ctx.sampleRate)), ctx.sampleRate);
+      return;
+    }
+    const r = await api(windowUrl(job, n, spec));
+    if (!r.ok) throw new Error('audio ' + r.status);
+    out[n] = await ctx.decodeAudioData(await r.arrayBuffer());
+  }));
+  return out;
+}
+function trimCache(job) { while (job.cache.size > 8) job.cache.delete(job.cache.keys().next().value); }
+let prefetchTimer = null;
+function schedulePrefetch() {
+  clearTimeout(prefetchTimer);
+  prefetchTimer = setTimeout(async () => {
+    const job = stemJob;
+    if (!job || !engine.url || job.loading) return;
+    const w = job.win;
+    if (w.bar + w.bars > Math.max(0, job.a.bars.length - w.bars)) return;
+    const saved = w.bar;
+    w.bar += w.bars;                                   // peek at the next window
+    let spec;
+    try { spec = windowSpec(); } finally { w.bar = saved; }
+    if (job.cache.has(spec.key)) return;
+    try {
+      const bufs = await fetchWindowBufs(job, spec);
+      if (job === stemJob && !job.cache.has(spec.key)) { job.cache.set(spec.key, bufs); trimCache(job); }
+    } catch (e) {}
+  }, 1200);
+}
+function resumeAfterLoad(wasPlaying) {
+  if (!wasPlaying) return;
+  if (stemsLayered()) { if (playing) stemsStartSynced(uiStep >= 0 ? uiStep : seekStep, audio.ctx.currentTime + 0.05); }
+  else playStems();
+}
 async function loadWindowAudio() {
   if (!stemJob || !engine.url) return;
-  const g = gridTimes(), t0 = g[0], t1 = g[g.length - 1];
-  const key = t0.toFixed(3) + '-' + t1.toFixed(3);
-  if (stemJob.bufKey === key) return;
-  const wasPlaying = !!stemJob.playing || (stemsLayered() && !!playing);
+  const spec = windowSpec();
+  if (stemJob.bufKey === spec.key) return;
+  const wasPlaying = !!stemJob.playing || (layerOn() && !!playing);
   stopStems();
   const job = stemJob;
-  if (job.cache.has(key)) {
-    job.bufs = job.cache.get(key); job.bufKey = key;
-    if (wasPlaying) { if (stemsLayered()) { if (playing) stemsStartSynced(uiStep >= 0 ? uiStep : seekStep, audio.ctx.currentTime + 0.05); } else playStems(); }
+  if (job.cache.has(spec.key)) {
+    job.bufs = job.cache.get(spec.key); job.bufKey = spec.key;
+    if (layerOn()) $('stemRate').textContent = layerRateText();
+    resumeAfterLoad(wasPlaying);
+    schedulePrefetch();
     return;
   }
-  job.loading = key;
-  $('stemPlayBtn').textContent = 'Loading…';
-  const ctx = decodeCtx();
-  const names = Object.keys(job.lanes);
+  job.loading = spec.key;
+  $('stemPlayBtn').textContent = spec.layered ? 'Stretching\u2026' : 'Loading\u2026';
   try {
-    const bufs = await Promise.all(names.map(async n => {
-      const r = await api('/jobs/' + job.id + '/audio/' + n + '.wav?start=' + t0.toFixed(3) + '&end=' + t1.toFixed(3));
-      if (!r.ok) throw new Error('audio ' + r.status);
-      return ctx.decodeAudioData(await r.arrayBuffer());
-    }));
-    if (job !== stemJob || job.loading !== key) return;
-    job.bufs = Object.fromEntries(names.map((n, i) => [n, bufs[i]]));
-    job.bufKey = key;
-    job.cache.set(key, job.bufs);
-    if (job.cache.size > 6) job.cache.delete(job.cache.keys().next().value);
+    const bufs = await fetchWindowBufs(job, spec);
+    if (job !== stemJob || job.loading !== spec.key) return;
+    job.loading = null;
+    job.bufs = bufs; job.bufKey = spec.key;
+    job.cache.set(spec.key, bufs); trimCache(job);
     $('stemPlayBtn').innerHTML = '&#9654; Play stems';
-    if (wasPlaying) { if (stemsLayered()) { if (playing) stemsStartSynced(uiStep >= 0 ? uiStep : seekStep, audio.ctx.currentTime + 0.05); } else playStems(); }
+    if (layerOn()) $('stemRate').textContent = layerRateText();
+    resumeAfterLoad(wasPlaying);
+    schedulePrefetch();
   } catch (e) {
-    if (job === stemJob) $('stemPlayBtn').innerHTML = '&#9654; Play stems';
+    if (job === stemJob) { job.loading = null; $('stemPlayBtn').innerHTML = '&#9654; Play stems'; }
   }
 }
 function stemGain(n) {
@@ -2645,13 +2696,13 @@ $('stopBtn').addEventListener('click', stop);
 $('bpmInput').addEventListener('change', () => {
   state.bpm = Math.max(40, Math.min(220, +$('bpmInput').value || 100));
   $('bpmInput').value = state.bpm; markDirty();
-  if (stemsLayered()) { $('stemRate').textContent = layerRateText(); if (playing) stemsStartSynced(uiStep >= 0 ? uiStep : seekStep, audio.ctx.currentTime + 0.05); }
+  if (layerOn()) { $('stemRate').textContent = layerRateText(); loadWindowAudio(); }
 });
 $('barsSel').addEventListener('change', () => {
   state.bars = +$('barsSel').value;
   if (seekStep >= totalSteps()) seekStep = 0;
   buildDrumGrid(); buildChopUI(); sizeCanvases(); markDirty(); drawScrub();
-  if (stemsLayered()) $('stemRate').textContent = layerRateText();
+  if (layerOn() && stemJob.win.bars !== state.bars) { stemJob.win.bars = state.bars; $('stemWinBars').value = state.bars; renderWindow(); }
 });
 $('genBtn').addEventListener('click', generateSong);
 $('loadSampleBtn').addEventListener('click', () => $('sampleInput').click());
@@ -2937,26 +2988,27 @@ function stemsStartSynced(step, when) {
   requestAnimationFrame(stemPlayheadLoop);
 }
 function layerRateText() {
-  if (!stemJob || !stemJob.bufs) return '';
-  const names = Object.keys(stemJob.bufs);
-  const rate = stemJob.bufs[names[0]].duration / (totalSteps() * stepDur());
-  const pct = (rate - 1) * 100;
-  return 'Stretch ' + Math.round(stemJob.a.bpm) + '→' + state.bpm + ' BPM (' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%)';
+  if (!stemJob || !stemJob.a) return '';
+  const pct = (state.bpm / stemJob.a.bpm - 1) * 100;
+  const shift = +$('stemShift').value || 0;
+  return 'Stretched ' + Math.round(stemJob.a.bpm) + '\u2192' + state.bpm + ' BPM (' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%) \u00b7 pitch kept' + (shift ? ' \u00b7 key ' + (shift > 0 ? '+' : '') + shift : '');
 }
 function applyLayerToggle() {
   const on = $('stemLayer').checked;
   $('stemLayerLbl').classList.toggle('on', on);
+  $('stemShiftWrap').style.display = on ? '' : 'none';
   if (on && stemJob) {
-    if (state.bars !== stemJob.win.bars) { state.bars = stemJob.win.bars; $('barsSel').value = state.bars; buildDrumGrid(); buildChopUI(); sizeCanvases(); markDirty(); }
+    if (state.bars !== stemJob.win.bars) { state.bars = stemJob.win.bars; $('barsSel').value = state.bars; if (seekStep >= totalSteps()) seekStep = 0; buildDrumGrid(); buildChopUI(); sizeCanvases(); markDirty(); }
     $('stemRate').textContent = layerRateText();
-    $('hintBar').textContent = 'Stems now play inside the studio loop. Press Play up top; the loop length follows the window. ' + layerRateText() + '.';
-    if (playing && stemJob.bufs) stemsStartSynced(uiStep >= 0 ? uiStep : seekStep, audio.ctx.currentTime + 0.05);
+    $('hintBar').textContent = 'Stems now play inside the studio loop, stretched to your tempo with the pitch kept. Press Play up top; the loop length follows the window.';
   } else {
     $('stemRate').textContent = '';
-    if (playing) stopStems();
+    if (stemJob && stemJob.playing) stopStems();
   }
+  if (stemJob) loadWindowAudio();
   drawScrub();
 }
+$('stemShift').addEventListener('change', () => { if (layerOn()) { $('stemRate').textContent = layerRateText(); loadWindowAudio(); } });
 $('stemLayer').addEventListener('change', applyLayerToggle);
 
 /* ============================= init ============================= */

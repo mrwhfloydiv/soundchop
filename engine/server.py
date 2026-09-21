@@ -374,7 +374,12 @@ def job_analysis(jid):
 
 @app.get('/api/jobs/<jid>/audio/<name>.wav')
 def job_audio(jid, name):
-    """Whole stem, or a cut of it: ?start=SECONDS&end=SECONDS (16-bit WAV)."""
+    """Whole stem, or a cut of it: ?start=S&end=S (16-bit WAV).
+
+    Add &len=SECONDS to time-stretch the cut to exactly that length with the pitch kept
+    (Rubber Band R3, via pedalboard), and &shift=SEMITONES to transpose it. Stretched cuts
+    are cached on disk next to the job, so a window only costs CPU the first time.
+    """
     get_job(jid)
     if not re.fullmatch(r'[a-z]+', name):
         abort(404)
@@ -383,20 +388,56 @@ def job_audio(jid, name):
         abort(404)
     start = request.args.get('start', type=float)
     end = request.args.get('end', type=float)
-    if start is None and end is None:
+    target = request.args.get('len', type=float)
+    shift = request.args.get('shift', type=float) or 0.0
+    if start is None and end is None and not target and not shift:
         return send_file(p, mimetype='audio/wav', conditional=True, download_name=f'{name}.wav')
+    import numpy as np
     import soundfile as sf
     with sf.SoundFile(str(p)) as fh:
         sr = fh.samplerate
         a = int(max(0.0, start or 0.0) * sr)
         b = int(min(fh.frames, (end if end is not None else fh.frames / sr) * sr))
         a = min(a, fh.frames)
+        if not target and not shift:
+            fh.seek(a)
+            data = fh.read(max(0, b - a), dtype='int16', always_2d=True)
+            buf = io.BytesIO()
+            sf.write(buf, data, sr, format='WAV', subtype='PCM_16')
+            buf.seek(0)
+            return send_file(buf, mimetype='audio/wav', download_name=f'{name}.wav')
+        target = max(0.5, min(120.0, target or (b - a) / sr))
+        shift = max(-24.0, min(24.0, shift))
+        cache_dir = JOBS / jid / 'cache'
+        cache_dir.mkdir(exist_ok=True)
+        cp = cache_dir / f'{name}_{a}_{b}_{int(round(target * 1000))}_{int(round(shift * 100))}.wav'
+        if cp.exists():
+            return send_file(cp, mimetype='audio/wav', conditional=True, download_name=f'{name}.wav')
         fh.seek(a)
-        data = fh.read(max(0, b - a), dtype='int16', always_2d=True)
-    buf = io.BytesIO()
-    sf.write(buf, data, sr, format='WAV', subtype='PCM_16')
-    buf.seek(0)
-    return send_file(buf, mimetype='audio/wav', download_name=f'{name}.wav')
+        x = fh.read(max(0, b - a), dtype='float32', always_2d=True).T
+    n_out = int(round(target * sr))
+    factor = (x.shape[1] / sr) / target if x.shape[1] else 1.0
+    if x.shape[1] == 0 or float(np.abs(x).max()) < 1e-4:
+        y = np.zeros((x.shape[0] or 2, n_out), dtype=np.float32)          # silence: nothing to stretch
+    elif abs(factor - 1.0) < 0.002 and abs(shift) < 0.01:
+        y = x                                                            # already the right length
+    else:
+        from pedalboard import time_stretch
+        t0 = time.time()
+        y = time_stretch(np.ascontiguousarray(x), sr, stretch_factor=factor, pitch_shift_in_semitones=shift,
+                         high_quality=True, transient_mode='crisp' if name == 'drums' else 'mixed')
+        print(f'stretch {name} x{factor:.3f} shift {shift:+.1f}: {x.shape[1] / sr:.1f}s -> {target:.2f}s in {time.time() - t0:.2f}s', flush=True)
+    if y.shape[1] >= n_out:
+        y = y[:, :n_out]
+    else:
+        y = np.pad(y, ((0, 0), (0, n_out - y.shape[1])))
+    tmp = cache_dir / (cp.stem + '.' + uuid.uuid4().hex[:6] + '.tmp')
+    sf.write(str(tmp), np.clip(y.T, -1.0, 1.0), sr, format='WAV', subtype='PCM_16')
+    try:
+        tmp.replace(cp)
+    except Exception:
+        cp = tmp
+    return send_file(cp, mimetype='audio/wav', conditional=True, download_name=f'{name}.wav')
 
 
 # ---- ZigTube grabs

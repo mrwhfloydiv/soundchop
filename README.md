@@ -10,7 +10,10 @@ SOUNDchop is laid out as three stages, left to right across the top of the conso
 
 1. **01 GRAB** — paste a YouTube link, see what it is, take the video, the sound, or both.
 2. **02 X-RAY** — split the song into stems, read the notes and drum hits, loop any bars, and
-   **layer the stems straight into the studio** (stretched to your tempo) to build on top of them.
+   **layer the stems straight into the studio**: the engine time-stretches the bars to your tempo
+   with the pitch kept (Rubber Band, the stretcher inside professional DAWs) and can transpose them
+   a few semitones to match your key. Stretched bars are cached, silent stems cost nothing, and the
+   next window is fetched ahead of time so stepping through a song feels instant.
 3. **03 STUDIO** — Channel Rack, Sampler and Piano Roll: your own beats, chops and melodies.
 
 The transport at the top runs everything: Play, Stop, **Rec** (records whatever you hear into a WAV,

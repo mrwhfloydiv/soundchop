@@ -8,6 +8,7 @@ scikit-learn
 flask>=3
 yt-dlp
 yt-dlp-ejs
+pedalboard>=0.9
 # Basic Pitch's own dependencies (Basic Pitch itself is installed with --no-deps)
 mir_eval>=0.6
 pretty_midi>=0.2.9
