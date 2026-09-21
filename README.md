@@ -48,7 +48,7 @@ Everything still stays on your own computer.
    [FFmpeg](https://www.gyan.dev/ffmpeg/builds/) (or `winget install ffmpeg`).
 2. Double-click **`START ENGINE.bat`**. The first run installs everything it needs into
    `%LOCALAPPDATA%\SOUNDchop` (a few GB, 10–20 minutes). After that it starts in seconds.
-3. The engine window shows two addresses. Open the `localhost` one on the PC, or the other one on an
+3. The engine window shows two addresses. Open the `127.0.0.1` one on the PC, or the other one on an
    iPad or phone on the same Wi-Fi. If Windows asks whether Python may use the network, click **Allow**.
 4. In the app, the **ZigTube** and **Stems** panels wake up. Paste a YouTube link and press Connect,
    or pick a song file in Stems.

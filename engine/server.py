@@ -443,7 +443,7 @@ def job_audio(jid, name):
             frames, sr = fh.frames, fh.samplerate
         end_s = end if end is not None else frames / sr
         cp = stretch_to_cache(jid, name, start or 0.0, end_s, target or (end_s - (start or 0.0)), shift)
-        return send_file(cp, mimetype='audio/wav', conditional=True, download_name=f'{name}.wav')
+        return wav_response(cp.read_bytes(), name)
     with sf.SoundFile(str(p)) as fh:
         sr = fh.samplerate
         a = min(int(max(0.0, start or 0.0) * sr), fh.frames)
@@ -452,8 +452,14 @@ def job_audio(jid, name):
         data = fh.read(max(0, b - a), dtype='int16', always_2d=True)
     buf = io.BytesIO()
     sf.write(buf, data, sr, format='WAV', subtype='PCM_16')
-    buf.seek(0)
-    return send_file(buf, mimetype='audio/wav', download_name=f'{name}.wav')
+    return wav_response(buf.getvalue(), name)
+
+
+def wav_response(data: bytes, name: str) -> Response:
+    resp = Response(data, mimetype='audio/wav')
+    resp.headers['Content-Length'] = str(len(data))
+    resp.headers['Content-Disposition'] = f'inline; filename="{name}.wav"'
+    return resp
 
 
 prewarm_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix='prewarm')
@@ -602,7 +608,7 @@ def main() -> None:
     GRAB_OUT.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=worker, daemon=True, name='engine-worker').start()
     threading.Thread(target=grab_worker, daemon=True, name='grab-worker').start()
-    urls = [f'http://localhost:{PORT}'] + [f'http://{ip}:{PORT}' for ip in lan_ips()]
+    urls = [f'http://127.0.0.1:{PORT}'] + [f'http://{ip}:{PORT}' for ip in lan_ips()]   # 127.0.0.1, not localhost: skips the browser's IPv6 try on every connection
     print('=' * 60)
     print('  SOUNDchop Engine is running.  Keep this window open.')
     print('  On this PC:      ', urls[0])
@@ -614,7 +620,8 @@ def main() -> None:
     print('=' * 60, flush=True)
     if '--no-browser' not in sys.argv:
         threading.Timer(1.0, lambda: webbrowser.open(urls[0])).start()
-    from werkzeug.serving import make_server
+    from werkzeug.serving import WSGIRequestHandler, make_server
+    WSGIRequestHandler.protocol_version = 'HTTP/1.1'   # keep-alive: the app fetches six stems per window
     srv = make_server(HOST, PORT, app, threaded=True)
     try:
         srv.serve_forever()

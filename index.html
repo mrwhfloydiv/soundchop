@@ -2030,7 +2030,7 @@ let stemLoadTimer = null;
 function engineCandidates() {
   const c = [];
   if (/^https?:$/.test(location.protocol) && !/github\.io$/i.test(location.hostname)) c.push(location.origin);
-  c.push('http://localhost:4173', 'http://127.0.0.1:4173');
+  c.push('http://127.0.0.1:4173', 'http://localhost:4173');
   return [...new Set(c)];
 }
 async function pingEngine(base) {
@@ -2244,7 +2244,7 @@ function renderWindow() {
   drawOverview();
   for (const name of Object.keys(stemJob.lanes)) drawLane(name, g);
   clearTimeout(stemLoadTimer);
-  stemLoadTimer = setTimeout(loadWindowAudio, 250);
+  stemLoadTimer = setTimeout(loadWindowAudio, 120);
 }
 function drawOverview() {
   const cv = $('stemOverview'), a = stemJob.a;
