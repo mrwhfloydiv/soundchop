@@ -18,11 +18,13 @@ SOUNDchop is laid out as three stages, left to right across the top of the conso
 
 The transport at the top runs everything: Play, Stop, **Rec** (records whatever you hear into a WAV,
 including pads you tap live), a **scrubber** you can drag to jump around the loop, tempo and length.
-The Engine pill shows what's running on the PC — click it for detail. A **Light / Dark** switch in the
-header sets the whole app's appearance explicitly (it reads your system preference once, the first time
-you ever open it, then stays exactly where you leave it). The design is a clean, card-based light-first
-look in the Apple/Figma idiom — system fonts, soft neutral surfaces, one accent color, a warm
-instrument-color system shared by the Channel Rack, Piano Roll and every stem lane — with a real,
+The Engine pill shows what's running on the PC — click it for detail. A **Light / Dark / Auto** switch
+in the header sets the whole app's appearance: Light and Dark pin it explicitly, and Auto (the default
+on a brand-new install) follows your system setting live, flipping the instant macOS/iOS/Windows
+switches without a reload. Whichever you pick is remembered and restored on your next visit. The design
+is a clean, card-based light-first look in the Apple/Figma idiom — system fonts, soft neutral surfaces,
+one accent color, a warm instrument-color system shared by the Channel Rack, Piano Roll and every stem
+lane, sliding-pill segmented controls for the stage and appearance switches — with a real,
 separately-designed dark theme behind the toggle, not an inverted palette.
 
 The hint bar under the header doubles as a guide: point at anything for what it does, and when you're

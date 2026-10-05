@@ -10,13 +10,16 @@
      GarageBand/Logic's warm, colorful, touch-generous instrument surfaces. System fonts only. */
   :root {
     --bg: #F6F2EC; --surface: #FFFFFF; --surface-raised: #F3EEE6; --border: #E8E1D6;
-    --text-primary: #2B2521; --text-secondary: #6B6158; --text-muted: #9B9288;
+    --text-primary: #2B2521; --text-secondary: #6B6158; --text-muted: #857B70;
     --accent: #007AFF; --accent-hover: #0062CC; --accent-text-on: #FFFFFF;
+    --accent-soft: rgba(0,122,255,.12); --success-soft: rgba(47,166,107,.1);
     --success: #2FA66B; --warning: #E8A23D; --danger: #E24D4D;
-    --shadow-resting: 0 1px 3px rgba(43,37,33,.06);
-    --shadow-raised: 0 8px 24px rgba(43,37,33,.14);
+    --shadow-resting: 0 1px 2px rgba(43,37,33,.04), 0 1px 1px rgba(43,37,33,.03);
+    --shadow-raised: 0 2px 6px rgba(43,37,33,.08), 0 16px 32px rgba(43,37,33,.12);
     --scrim: rgba(43,37,33,.45);
     --focus-ring: rgba(0,122,255,.35);
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7l5 5 5-5' fill='none' stroke='%236B6158' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --f-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif;
     --f-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
   }
@@ -24,11 +27,13 @@
     --bg: #1C1815; --surface: #252019; --surface-raised: #2E2820; --border: #3A332A;
     --text-primary: #F5EFE7; --text-secondary: #C9BFB0; --text-muted: #8B8275;
     --accent: #0A84FF; --accent-hover: #409CFF; --accent-text-on: #FFFFFF;
+    --accent-soft: rgba(10,132,255,.16); --success-soft: rgba(79,201,138,.14);
     --success: #4FC98A; --warning: #F0B354; --danger: #F2695F;
-    --shadow-resting: 0 1px 3px rgba(0,0,0,.35);
-    --shadow-raised: 0 8px 24px rgba(0,0,0,.5);
+    --shadow-resting: 0 1px 2px rgba(0,0,0,.3), 0 1px 1px rgba(0,0,0,.2);
+    --shadow-raised: 0 2px 6px rgba(0,0,0,.3), 0 16px 32px rgba(0,0,0,.45);
     --scrim: rgba(0,0,0,.55);
     --focus-ring: rgba(10,132,255,.45);
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7l5 5 5-5' fill='none' stroke='%23C9BFB0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
@@ -45,26 +50,36 @@
   button:hover { background: var(--border); }
   button:active { transform: scale(.97); }
   button:disabled { opacity: .4; pointer-events: none; }
-  button:focus-visible, select:focus-visible, input:focus-visible, .opts summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; border-radius: 6px; }
+  button:focus-visible, select:focus-visible, input:focus-visible, .opts summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
   select, input[type=text], input[type=number] { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 10px;
     padding: 8px 10px; min-height: 40px; color: var(--text-primary); }
+  select { appearance: none; -webkit-appearance: none; background-image: var(--chevron); background-repeat: no-repeat;
+    background-position: right 10px center; background-size: 13px; padding-right: 30px; }
   input[type=text]::placeholder { color: var(--text-muted); }
+  input[type=number] { -moz-appearance: textfield; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; height: 20px; margin: 0; cursor: ew-resize; }
   input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--border); border-radius: 2px; }
   input[type=range]::-moz-range-track { height: 4px; background: var(--border); border-radius: 2px; }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
-    background: var(--accent); border: 2px solid var(--surface); box-shadow: var(--shadow-resting); margin-top: -7px; }
+    background: var(--accent); border: 2px solid var(--surface); box-shadow: var(--shadow-resting); margin-top: -7px;
+    transition: transform .1s ease, box-shadow .1s ease; }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); box-shadow: var(--shadow-raised); }
+  input[type=range]:active::-moz-range-thumb { transform: scale(1.15); }
   input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
   input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; border-radius: 6px;
     border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; position: relative; flex: none; }
   input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
   input[type=checkbox]:checked::after { content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px;
     border: solid var(--accent-text-on); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .icon { width: 16px; height: 16px; flex: none; display: inline-block; vertical-align: -3px; }
+  .icon.lg { width: 20px; height: 20px; vertical-align: -5px; }
   a { color: var(--accent); }
   code { font-family: var(--f-mono); background: var(--surface-raised); border: 1px solid var(--border); border-radius: 4px;
     padding: 1px 6px; color: var(--text-primary); font-size: 12px; }
   @keyframes softPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
-  @keyframes ringPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,122,255,.45); } 50% { box-shadow: 0 0 0 4px rgba(0,122,255,0); } }
+  @keyframes ringPulse { 0%, 100% { box-shadow: 0 0 0 0 var(--focus-ring); } 50% { box-shadow: 0 0 0 4px rgba(0,0,0,0); } }
+  @keyframes dangerPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent); } 100% { box-shadow: 0 0 0 8px rgba(0,0,0,0); } }
 
   /* ---------------------------------------------------------------- masthead */
   .mast { position: relative; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border);
@@ -76,15 +91,17 @@
   .mark .en::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 7px; }
   .mark .ex { font-size: 11px; color: var(--text-secondary); margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--border); }
   .mbar { flex: 1; min-width: 240px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .stagenav { display: flex; gap: 2px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 10px; padding: 2px; }
-  .stagenav button { padding: 7px 14px; border: 0; border-radius: 8px; background: transparent; font-size: 13px; min-height: 36px;
-    display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+  .stagenav { position: relative; display: flex; gap: 2px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 10px; padding: 2px; }
+  .nav-thumb { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; background: var(--accent); border-radius: 8px; z-index: 0;
+    transition: transform .25s cubic-bezier(.2,.8,.2,1), width .25s cubic-bezier(.2,.8,.2,1); }
+  .stagenav button { position: relative; z-index: 1; padding: 7px 14px; border: 0; border-radius: 8px; background: transparent; font-size: 13px; min-height: 36px;
+    display: flex; align-items: center; gap: 8px; color: var(--text-secondary); transition: color .15s ease; }
   .stagenav button:hover { background: var(--border); }
   .stagenav button .no { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
-    background: var(--border); color: var(--text-secondary); font-size: 10px; font-weight: 600; flex: none; }
-  .stagenav button.on { background: var(--accent); color: var(--accent-text-on); }
+    background: var(--border); color: var(--text-secondary); font-size: 10px; font-weight: 600; flex: none; transition: background .15s ease, color .15s ease; }
+  .stagenav button.on { background: transparent; color: var(--accent-text-on); }
   .stagenav button.on .no { background: rgba(255,255,255,.25); color: var(--accent-text-on); }
-  .stagenav button.on:hover { background: var(--accent); }
+  .stagenav button.on:hover { background: transparent; }
   .stagenav button.done:not(.on) .no { background: var(--success); color: #fff; }
 
   .magi { position: relative; }
@@ -94,11 +111,14 @@
   .magi-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); flex: none; }
   .magi-pill .dot.ok { background: var(--success); }
   .magi-pill .dot.busy { background: var(--warning); animation: softPulse 2s ease-in-out infinite; }
-  .magi-detail { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; min-width: 220px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-raised); padding: 6px; }
-  .magi.open .magi-detail { display: block; }
+  .magi-detail { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; min-width: 220px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-raised); padding: 6px;
+    opacity: 0; transform: translateY(-4px) scale(.98); visibility: hidden; pointer-events: none; transform-origin: top left;
+    transition: opacity .15s ease, transform .15s ease, visibility .15s; }
+  .magi-detail::before { content: ""; position: absolute; top: -5px; left: 18px; width: 10px; height: 10px; background: var(--surface);
+    border-left: 1px solid var(--border); border-top: 1px solid var(--border); transform: rotate(45deg); }
+  .magi.open .magi-detail { opacity: 1; transform: translateY(0) scale(1); visibility: visible; pointer-events: auto; }
   .mg { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; }
-  .mg:hover { background: var(--surface-raised); }
   .mg .led { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); flex: none; }
   .mg.ok .led { background: var(--success); }
   .mg.busy .led { background: var(--warning); animation: softPulse 2s ease-in-out infinite; }
@@ -107,11 +127,14 @@
   .mg .v { font-size: 12px; color: var(--text-primary); display: block; line-height: 1.3; }
   .mg.busy .v { color: var(--warning); }
 
-  .themeToggle { display: flex; gap: 2px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
-  .themeToggle button { border: 0; border-radius: 999px; padding: 6px 14px; font-size: 12px; min-height: 30px; background: transparent; color: var(--text-secondary); }
+  .themeToggle { position: relative; display: flex; gap: 2px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
+  .theme-thumb { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; background: var(--accent); border-radius: 999px; z-index: 0;
+    transition: transform .25s cubic-bezier(.2,.8,.2,1), width .25s cubic-bezier(.2,.8,.2,1); }
+  .themeToggle button { position: relative; z-index: 1; display: flex; align-items: center; gap: 5px; border: 0; border-radius: 999px; padding: 6px 14px;
+    font-size: 12px; min-height: 30px; background: transparent; color: var(--text-secondary); transition: color .15s ease; }
   .themeToggle button:hover { background: var(--border); }
-  .themeToggle button.on { background: var(--accent); color: var(--accent-text-on); }
-  .themeToggle button.on:hover { background: var(--accent); }
+  .themeToggle button.on { background: transparent; color: var(--accent-text-on); }
+  .themeToggle button.on:hover { background: transparent; }
 
   .tbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; background: var(--surface);
     border-bottom: 1px solid var(--border); box-shadow: var(--shadow-resting); }
@@ -123,7 +146,7 @@
   #stopBtn { background: transparent; min-width: 44px; border-radius: 999px; }
   #recBtn { background: transparent; border-color: var(--danger); color: var(--danger); border-radius: 999px; }
   #recBtn:hover { background: var(--danger); color: #fff; }
-  #recBtn.rec { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; animation: softPulse 1.4s ease-in-out infinite; }
+  #recBtn.rec { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; animation: dangerPulse 1.4s ease-out infinite; }
   .rectime { font-family: var(--f-mono); font-size: 12px; color: var(--text-muted); min-width: 6ch; padding: 0 10px;
     background: var(--surface-raised); border: 1px solid var(--border); border-radius: 8px; line-height: 34px; height: 36px; text-align: center; }
   .rectime.on { color: var(--danger); }
@@ -136,14 +159,15 @@
   .ctl input[type=number] { width: 64px; }
   .ctl .u { color: var(--text-muted); }
 
-  #hintBar { margin: 10px 14px 0; padding: 10px 14px; border-radius: 10px; font-size: 12.5px; color: var(--text-secondary);
+  #hintBar { margin: 10px 14px 0; padding: 10px 14px; border-radius: 10px; font-size: 12px; color: var(--text-secondary);
     min-height: 18px; line-height: 1.5; position: relative; z-index: 2; background: var(--surface-raised); border-left: 3px solid var(--accent); }
   #hintBar.guide { border-left-color: var(--success); }
 
   /* ------------------------------------------------------------------ stages */
   main { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 1; }
   .stage { display: none; flex-direction: column; gap: 16px; }
-  .stage.on { display: flex; }
+  .stage.on { display: flex; animation: stageIn .22s cubic-bezier(.2,.8,.2,1); }
+  @keyframes stageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   .flow { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-secondary); padding: 0 2px; }
   .flow .ln { flex: 1; height: 1px; background: var(--border); }
   .flow button { background: var(--surface-raised); border-color: var(--border); color: var(--accent); }
@@ -153,11 +177,12 @@
 
   /* ------------------------------------------------------------------ plates */
   .panel { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-    padding: 0 16px 16px; box-shadow: var(--shadow-resting); }
+    padding: 0 16px 16px; box-shadow: var(--shadow-resting); transition: box-shadow .2s ease; }
+  .panel:hover { box-shadow: var(--shadow-raised); }
   .panel h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 -16px 14px; padding: 14px 16px;
     border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 600; color: var(--text-primary); }
-  .panel h2 .n { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%;
-    background: rgba(0,122,255,.12); color: var(--accent); font-weight: 700; font-size: 11px; flex: none; }
+  .panel h2 .n { display: flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 11px; flex: none; }
   .panel h2 .t { color: var(--text-primary); font-weight: 600; }
   .panel h2 .flname { color: var(--accent); font-weight: 500; font-size: 13px; }
   .panel h2 .spacer { flex: 1; }
@@ -167,8 +192,8 @@
   .mini { padding: 7px 12px; font-size: 12px; min-height: 32px; }
   .mini.muted { background: var(--danger); border-color: var(--danger); color: #fff; }
   .mini.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text-on); }
-  .mini.send { border-color: var(--accent); color: var(--accent); background: transparent; }
-  .mini.send:hover { background: var(--accent); color: var(--accent-text-on); }
+  .send { border-color: var(--accent); color: var(--accent); background: transparent; }
+  .send:hover { background: var(--accent); color: var(--accent-text-on); }
   .mini.ghost { background: transparent; color: var(--text-secondary); }
   .mini.ghost:hover { color: var(--danger); border-color: var(--danger); background: transparent; }
   .cta { background: var(--accent); border-color: var(--accent); color: var(--accent-text-on); font-weight: 600; }
@@ -179,19 +204,20 @@
   .drumwrap { overflow-x: auto; }
   .drumrow { display: flex; align-items: center; gap: 3px; margin-bottom: 4px; }
   .drumlabel { flex: 0 0 92px; font-size: 12px; color: var(--text-secondary); position: sticky; left: 0;
-    background: var(--surface); z-index: 2; padding: 4px 0; }
+    background: var(--surface); z-index: 2; padding: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dcell { flex: 0 0 44px; height: 44px; min-height: 0; padding: 0; background: var(--surface-raised);
-    border: 1px solid var(--border); border-radius: 8px; }
+    border: 1px solid transparent; border-radius: 8px; }
   .dcell.g2 { background: var(--border); }
+  .dcell.bar { margin-left: 6px; }
   .dcell:hover { border-color: var(--text-muted); }
   .dcell.on { background: var(--c, var(--accent)); border-color: var(--c, var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
-  .dcell.now { box-shadow: 0 0 0 2px var(--accent), 0 0 6px var(--focus-ring); }
+  .dcell.now { box-shadow: 0 0 0 2px var(--accent), 0 0 6px var(--focus-ring); transition: box-shadow .08s linear; }
 
   /* ------------------------------------------------------------------ tracks */
   .tracktabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .ttab { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--surface-raised);
-    border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
-  .ttab.active { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+    border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+  .ttab.active { background: color-mix(in srgb, var(--c) 14%, var(--surface-raised)); border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
   .ttab .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
   .ttab select { padding: 4px 6px; font-size: 12px; min-height: 30px; }
   .ttab input[type=range] { width: 64px; }
@@ -206,9 +232,17 @@
     border-radius: 8px; touch-action: none; cursor: ew-resize; }
   #miniWave { display: block; width: 100%; height: 36px; background: var(--surface-raised); border: 1px solid var(--border);
     border-radius: 8px; touch-action: none; cursor: pointer; margin-bottom: 6px; }
-  .wavehint, .chopempty, .stemsintro, .muted, .hint { font-size: 12px; color: var(--text-secondary); line-height: 1.55; }
+  .wavehint, .muted, .hint { font-size: 12px; color: var(--text-secondary); line-height: 1.55; }
   .wavehint { margin-top: 4px; }
-  .chopempty { padding: 4px 0; }
+  .stemsintro { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; color: var(--text-secondary);
+    line-height: 1.55; margin-bottom: 10px; background: var(--surface-raised); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px; }
+  .stemsintro .icon { width: 18px; height: 18px; color: var(--text-muted); flex: none; margin-top: 1px; }
+  .stemsintro p { margin: 0; }
+  .chopempty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+    border: 1.5px dashed var(--border); border-radius: 14px; padding: 22px 18px; background: var(--surface-raised); }
+  .chopempty .icon { width: 26px; height: 26px; color: var(--text-muted); }
+  .chopempty p { margin: 0; max-width: 420px; }
 
   /* -------------------------------------------------------------- piano roll */
   .rolltools { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--text-secondary); }
@@ -236,41 +270,48 @@
   .stemform { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   .stemprog { margin-top: 12px; }
   .stemprog .bar { height: 10px; background: var(--border); border-radius: 999px; overflow: hidden; }
-  .stemprog .fill { height: 100%; width: 0; background: var(--accent); transition: width .4s ease; border-radius: 999px; }
+  .stemprog .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent-hover), var(--accent), var(--accent-hover));
+    background-size: 200% 100%; animation: shimmer 1.6s linear infinite; transition: width .4s ease; border-radius: 999px; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
   .stemprog .msg { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
   .stemsum { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 13px; margin: 10px 0 8px; }
-  .stemsum b { color: var(--text-primary); font-size: 14px; margin-right: 6px; }
+  .stemsum b { color: var(--text-primary); font-size: 14px; margin-right: 6px; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
   .chip { border: 1px solid var(--border); background: var(--surface-raised); border-radius: 999px; padding: 3px 10px;
     font-size: 11px; color: var(--text-primary); white-space: nowrap; }
   .chip.key { color: var(--accent); border-color: var(--accent); }
-  #stemOverview { display: block; width: 100%; height: 48px; background: var(--surface-raised); border: 1px solid var(--border);
+  .chip.muted { color: var(--text-muted); }
+  #stemOverview { display: block; width: 100%; height: 48px; background: var(--surface-raised);
     border-radius: 8px; touch-action: none; cursor: pointer; }
   .stemwin { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; font-size: 12px; color: var(--text-secondary); }
   .stemwin .mini { padding: 6px 10px; }
   #stemPlayBtn:hover { background: var(--accent-hover); }
-  .stemlane { margin-top: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  .stemlane { margin-top: 8px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
   .stemlane.off { opacity: .5; }
   .lanehead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12px; }
-  .lanehead .nm { font-weight: 600; color: var(--c); min-width: 92px; font-size: 13px; }
+  .lanehead .nm { font-weight: 600; color: var(--c); min-width: 92px; max-width: 160px; font-size: 13px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lanehead .mini { padding: 4px 9px; font-size: 11px; }
   .lanehead .mini.on { background: var(--c); border-color: var(--c); color: #fff; }
   .lanehead input[type=range] { width: 64px; }
   .lanehead .cnt { color: var(--text-muted); font-size: 11px; }
   .lanehead a.mini { text-decoration: none; display: inline-flex; align-items: center; }
+  .lgrp { display: flex; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 9px; padding: 3px 5px; }
   .lanebody { position: relative; }
-  .lanebody canvas { display: block; width: 100%; height: 96px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 8px; }
+  .lanebody canvas { display: block; width: 100%; height: 96px; background: var(--surface-raised); border-radius: 8px; }
   .lanebody .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text-primary); left: 0; display: none; pointer-events: none; opacity: .8; }
-  .kitgroup { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--surface-raised); }
+  .kitgroup { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--surface); }
   .kithead { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
   .kithead .t { color: var(--text-primary); font-weight: 600; }
   .kitlane { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid var(--border); }
-  .kitlane .nm { font-size: 11px; color: var(--text-secondary); }
+  .kitlane .nm { font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kitlane.off { opacity: .5; }
-  .kitlane canvas { display: block; width: 100%; height: 34px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+  .kitlane canvas { display: block; width: 100%; height: 34px; background: var(--surface-raised); border-radius: 6px; }
   .kitlane .mini { padding: 3px 8px; font-size: 11px; min-height: 26px; }
   .layerlbl { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); border: 1px solid var(--border);
     border-radius: 999px; padding: 6px 12px; min-height: 32px; }
-  .layerlbl.on { border-color: var(--success); color: var(--success); background: rgba(47,166,107,.1); }
+  .layerlbl.on { border-color: var(--success); color: var(--success); background: var(--success-soft); }
   #stemRate { color: var(--accent); font-size: 12px; }
 
   /* ---------------------------------------------------------------- zigtube */
@@ -279,8 +320,6 @@
     border-radius: 8px; flex: 0 0 auto; }
   .grabtext b { color: var(--text-primary); font-size: 14px; display: block; margin-bottom: 3px; }
   #grabUrl { flex: 1; min-width: 200px; }
-  #grabConnect { border-color: var(--accent); color: var(--accent); background: transparent; }
-  #grabConnect:hover { background: var(--accent); color: var(--accent-text-on); }
   #grabFiles a.mini { text-decoration: none; background: var(--surface-raised); border: 1px solid var(--border); color: var(--text-primary); padding: 6px 10px; font-size: 12px; }
   #grabFiles a.mini:hover { background: var(--border); }
   /* one-shot attention ring on the URL field, true first run only */
@@ -294,9 +333,9 @@
   .opts summary:hover { color: var(--text-primary); }
 
   /* scrollbars belong to the console too */
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: var(--surface); }
-  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; border: 2px solid var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; border: 1.5px solid var(--surface); }
   ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
   * { scrollbar-color: var(--border) var(--surface); scrollbar-width: thin; }
 
@@ -318,6 +357,24 @@
   }
 </style>
 
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M19 20H9l-5-5a2 2 0 010-2.8L13 3l8 8-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 20l6-6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 1010.5 10.5z" fill="currentColor"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-waves" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <path d="M4 15V9"/><path d="M8.5 17.5V6.5"/><path d="M13 14.5V9.5"/><path d="M17.5 16.5V7.5"/><path d="M21 13v-2"/></g></symbol>
+</svg>
 <header class="mast">
   <div class="mrow">
     <div class="mark">
@@ -326,12 +383,13 @@
     </div>
     <div class="mbar">
       <nav class="stagenav" id="stageNav" data-hint="The three steps: grab a song from YouTube, x-ray it into stems, then build with it in the studio">
+        <span class="nav-thumb" id="stageThumb"></span>
         <button data-stage="grab"><span class="no">01</span>Grab</button>
         <button data-stage="xray"><span class="no">02</span>X-Ray</button>
         <button data-stage="studio" class="on"><span class="no">03</span>Studio</button>
       </nav>
       <div class="magi" id="magi">
-        <button class="magi-pill" id="magiPill" type="button" aria-haspopup="true" aria-expanded="false" data-hint="Status: the Engine app on this PC, the YouTube grabber, and the stem splitter">
+        <button class="magi-pill" id="magiPill" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Engine status: offline" data-hint="Status: the Engine app on this PC, the YouTube grabber, and the stem splitter">
           <span class="dot off" id="magiPillDot"></span><span class="magi-pill-label">Engine</span>
         </button>
         <div class="magi-detail" id="magiDetail">
@@ -341,16 +399,18 @@
         </div>
       </div>
       <div class="themeToggle" id="themeToggle" role="group" aria-label="Appearance">
-        <button type="button" data-theme-choice="light" data-hint="Light appearance">Light</button>
-        <button type="button" data-theme-choice="dark" data-hint="Dark appearance">Dark</button>
+        <span class="theme-thumb" id="themeThumb"></span>
+        <button type="button" data-theme-choice="light" data-hint="Light appearance"><svg class="icon"><use href="#i-sun"></use></svg> Light</button>
+        <button type="button" data-theme-choice="dark" data-hint="Dark appearance"><svg class="icon"><use href="#i-moon"></use></svg> Dark</button>
+        <button type="button" data-theme-choice="auto" data-hint="Match this device's system setting, and keep following it if it changes"><svg class="icon"><use href="#i-auto"></use></svg> Auto</button>
       </div>
     </div>
   </div>
   <div class="tbar">
     <div class="transport">
-      <button id="playBtn" data-hint="Play or pause your loop (Space)">&#9654; Play</button>
-      <button id="stopBtn" data-hint="Stop. Press again to go back to the start">&#9632;</button>
-      <button id="recBtn" data-hint="Record everything you hear &mdash; the loop plus whatever you tap live &mdash; then save it as a WAV">&#9679; Rec</button>
+      <button id="playBtn" data-hint="Play or pause your loop (Space)"><svg class="icon"><use href="#i-play"></use></svg> Play</button>
+      <button id="stopBtn" data-hint="Stop. Press again to go back to the start"><svg class="icon"><use href="#i-stop"></use></svg></button>
+      <button id="recBtn" data-hint="Record everything you hear &mdash; the loop plus whatever you tap live &mdash; then save it as a WAV"><svg class="icon"><use href="#i-record"></use></svg> Rec</button>
       <span class="rectime" id="recTime">00:00</span>
       <button id="genBtn" data-hint="Compose a random song &mdash; then tear it apart and make it yours">Surprise me</button>
     </div>
@@ -371,13 +431,13 @@
 <main>
   <div class="stage" data-stage="grab">
 <section class="panel" id="grabPanel">
-    <h2><span class="n">1</span><span class="t">Grab</span><span class="flname">from YouTube</span><span class="spacer"></span>
+    <h2><span class="n">01</span><span class="t">Grab</span><span class="flname">from YouTube</span><span class="spacer"></span>
       <span class="ctl" id="grabOff">Engine offline &mdash; start it on your PC</span>
     </h2>
     <div id="grabForm" style="display:none">
       <div class="stemform">
         <input type="text" id="grabUrl" placeholder="Paste a YouTube link (watch, short, or youtu.be)" data-hint="Paste any YouTube link, then Connect to see what it is and what sizes it comes in">
-        <button id="grabConnect" data-hint="Read the link: title, length, and the video sizes YouTube offers">Connect</button>
+        <button id="grabConnect" class="send" data-hint="Read the link: title, length, and the video sizes YouTube offers">Connect</button>
       </div>
       <div class="grabinfo" id="grabInfo" style="display:none">
         <img id="grabThumb" alt="">
@@ -395,7 +455,7 @@
         </select>
         <button class="mini send" id="grabAudio" data-hint="Save just the sound">Audio</button>
         <button class="mini send" id="grabBoth" data-hint="Save the video AND a separate sound file">Video + Audio</button>
-        <button class="mini cta" id="grabSplit" data-hint="Send this song to the Stems engine: vocals, drums, bass, guitar, piano &mdash; plus the notes">Split into stems &#9656;</button>
+        <button class="mini cta" id="grabSplit" data-hint="Send this song to the Stems engine: vocals, drums, bass, guitar, piano &mdash; plus the notes">Split into stems <svg class="icon"><use href="#i-chevron-right"></use></svg></button>
       </div>
       <div class="stemprog" id="grabProg" style="display:none"><div class="bar"><div class="fill" id="grabFill"></div></div><div class="msg" id="grabMsg"></div></div>
       <div id="grabDone" style="display:none">
@@ -405,16 +465,16 @@
       <div class="muted" style="margin-top:8px" id="grabRecentWrap">Recent grabs: <select id="grabRecent"><option value="">&hellip;</option></select></div>
     </div>
   </section>
-  <div class="flow"><span class="ln"></span><button data-goto="xray">Next: 02 X-Ray &#9656;</button></div>
+  <div class="flow"><span class="ln"></span><button data-goto="xray">Next: 02 X-Ray <svg class="icon"><use href="#i-chevron-right"></use></svg></button></div>
   </div>
   <div class="stage" data-stage="xray">
 <section class="panel" id="stemsPanel">
     <h2><span class="n">02</span><span class="t">Stems</span><span class="flname">Song X-Ray</span><span class="spacer"></span>
       <span class="engdot" id="engineDot"></span><span class="ctl" id="engineText">Looking for the engine&hellip;</span>
     </h2>
-    <div class="stemsintro" id="stemsIntro"></div>
+    <div class="stemsintro" id="stemsIntro"><svg class="icon"><use href="#i-waves"></use></svg><p id="stemsIntroText"></p></div>
     <div class="stemform" id="stemForm" style="display:none">
-      <button class="mini" id="stemFileBtn" style="font-size:13px;padding:7px 12px" data-hint="Pick a song (MP3, WAV, M4A&hellip;) &mdash; the engine splits it into vocals, drums, bass, guitar, piano and other, then reads the notes each one plays">Split a song file</button>
+      <button class="mini" id="stemFileBtn" data-hint="Pick a song (MP3, WAV, M4A&hellip;) &mdash; the engine splits it into vocals, drums, bass, guitar, piano and other, then reads the notes each one plays">Split a song file</button>
       <span style="color:var(--text-secondary)">or grab a YouTube link in Grab above</span>
       <select id="stemLibrary" data-hint="Songs you already split &mdash; they open instantly"><option value="">Open a past split&hellip;</option></select>
       <details class="opts" data-hint="Preset and polish settings for the next split">
@@ -436,11 +496,11 @@
       <div class="stemsum" id="stemSum"></div>
       <canvas id="stemOverview" data-hint="The whole song, bar by bar &mdash; tap or drag to choose which bars you are looking at"></canvas>
       <div class="stemwin">
-        <button class="mini" id="stemPrev" data-hint="Back one window">&#9664;</button>
+        <button class="mini" id="stemPrev" data-hint="Back one window"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
         <span id="stemWinLabel" style="color:var(--text-primary);font-weight:600">Bars 1&ndash;4</span>
-        <button class="mini" id="stemNext" data-hint="Forward one window">&#9654;</button>
+        <button class="mini" id="stemNext" data-hint="Forward one window"><svg class="icon"><use href="#i-chevron-right"></use></svg></button>
         <select id="stemWinBars" data-hint="How many bars to look at (and send into your song)"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4" selected>4 bars</option></select>
-        <button id="stemPlayBtn" class="cta" style="padding:7px 14px" data-hint="Loop these bars &mdash; mute and solo the stems to hear how the song is built">&#9654; Play stems</button>
+        <button id="stemPlayBtn" class="cta" style="padding:7px 14px" data-hint="Loop these bars &mdash; mute and solo the stems to hear how the song is built"><svg class="icon"><use href="#i-play"></use></svg> Play stems</button>
         <span class="chip" id="stemChords" data-hint="The chords the song is playing in these bars"></span>
         <label class="layerlbl" id="stemLayerLbl" data-hint="Play these stems inside the studio loop, stretched to your tempo &mdash; build on top of a real song"><input type="checkbox" id="stemLayer"> Layer into studio</label>
         <span id="stemRate"></span>
@@ -451,13 +511,13 @@
       <div id="stemLanes"></div>
     </div>
   </section>
-  <div class="flow"><span class="ln"></span><button data-goto="studio">Next: 03 Studio &#9656;</button></div>
+  <div class="flow"><span class="ln"></span><button data-goto="studio">Next: 03 Studio <svg class="icon"><use href="#i-chevron-right"></use></svg></button></div>
   </div>
   <div class="stage on" data-stage="studio">
 <section class="panel">
     <h2><span class="n">03A</span><span class="t">Drums</span><span class="flname">Channel Rack</span><span class="spacer"></span>
       <label class="ctl">Vol <input type="range" id="drumVol" min="0" max="1" step="0.01" style="width:80px"></label>
-      <button class="mini ghost" id="clearDrums" style="font-size:12px;padding:6px 10px">Clear</button>
+      <button class="mini ghost" id="clearDrums">Clear</button>
     </h2>
     <div class="drumwrap" id="drumGrid" data-hint="Channel Rack: tap squares to place drum hits &mdash; every 4 squares is one beat"></div>
   </section>
@@ -467,10 +527,10 @@
       <select id="sliceCount"><option value="4">4 pads</option><option value="8" selected>8 pads</option><option value="16">16 pads</option></select>
       <select id="chopMode"><option value="auto" selected>Auto-chop (find the hits)</option><option value="even">Even slices</option></select>
       <label class="ctl">Vol <input type="range" id="chopVol" min="0" max="1" step="0.01" style="width:80px"></label>
-      <button class="mini" id="loadSampleBtn" style="font-size:12px;padding:6px 10px">Load audio</button>
-      <button class="mini ghost" id="clearSampleBtn" style="font-size:12px;padding:6px 10px">Remove</button>
+      <button class="mini" id="loadSampleBtn">Load audio</button>
+      <button class="mini ghost" id="clearSampleBtn">Remove</button>
     </h2>
-    <div class="chopempty" id="chopEmpty"></div>
+    <div class="chopempty" id="chopEmpty"><svg class="icon"><use href="#i-waves"></use></svg><p id="chopEmptyText"></p></div>
     <canvas id="miniWave" style="display:none" data-hint="The whole song: drag a window to pick the part you want to chop, drag its edges to trim, double-click to use the whole song again"></canvas>
     <canvas id="waveCanvas" style="display:none" data-hint="Zoomed into your selected part — drag the numbered flags to fine-tune where each pad starts"></canvas>
     <div class="wavehint" id="waveHint" style="display:none">Top strip = the whole song: drag to choose the part you want (double-click for all of it). Big wave = zoomed in: drag the numbered flags to set your chop points.</div>
@@ -482,14 +542,14 @@
 <section class="panel">
     <h2><span class="n">03C</span><span class="t">Instruments</span><span class="flname">Piano Roll</span><span class="spacer"></span>
       <select id="newInstSel"></select>
-      <button id="addTrackBtn" style="font-size:13px;padding:6px 12px">+ Add Track</button>
-      <button id="midiBtn" style="font-size:13px;padding:6px 12px" data-hint="Import a MIDI file &mdash; its notes land here as editable music">Import MIDI</button>
+      <button class="mini" id="addTrackBtn">+ Add track</button>
+      <button class="mini" id="midiBtn" data-hint="Import a MIDI file &mdash; its notes land here as editable music">Import MIDI</button>
       <input type="file" id="midiInput" accept=".mid,.midi,audio/midi,audio/x-midi" style="display:none">
     </h2>
     <div class="tracktabs" id="trackTabs" data-hint="Your instruments: pick a sound, add FX (try Echo or Wah), set volume &mdash; click a tab to edit its notes below"></div>
     <div class="rolltools">
-      <button class="tool active" id="drawTool">&#9998; Draw</button>
-      <button class="tool" id="eraseTool">&#10006; Erase</button>
+      <button class="tool active" id="drawTool"><svg class="icon"><use href="#i-pencil"></use></svg> Draw</button>
+      <button class="tool" id="eraseTool"><svg class="icon"><use href="#i-eraser"></use></svg> Erase</button>
       <span>Tap to add a note &middot; drag to move &middot; drag the right edge to stretch</span>
     </div>
     <div class="rollwrap" id="rollWrap" data-hint="Piano Roll: tap to add a note, drag to move it, drag its right edge to stretch it">
@@ -509,7 +569,7 @@
   <label class="ctl">Loops
     <select id="repeatSel"><option value="1">1</option><option value="2" selected>2</option><option value="4">4</option><option value="8">8</option></select>
   </label>
-  <button id="exportBtn" data-hint="Render your song to a WAV audio file you can share anywhere">&#11015; Export WAV</button>
+  <button id="exportBtn" data-hint="Render your song to a WAV audio file you can share anywhere"><svg class="icon"><use href="#i-download"></use></svg> Export WAV</button>
   <button id="dlBtn" title="Download project file">Project file</button>
   <button id="upBtn" title="Open project file">Open file</button>
   <input type="file" id="fileInput" accept=".json,.soundchop">
@@ -549,12 +609,14 @@ let currentTheme = 'light';
 const PALETTE = {
   light: { keyBlack: '#2B2521', keyWhite: '#FFFFFF', rollBedA: '#F3EEE6', rollBedB: '#FFFFFF',
     gridBar: '#D8CFC2', gridBeat: '#E8E1D6', gridStep: '#F0EAE1', gridFaint: '#ECE6DC',
-    textMuted: '#9B9288', waveform: '#C9BFAE', scrim: 'rgba(43,37,33,.45)', selection: '#007AFF',
-    playheadRun: '#2FA66B', playheadStop: '#007AFF', scrubPlayhead: 'rgba(43,37,33,.8)' },
+    textMuted: '#857B70', waveform: '#C9BFAE', scrim: 'rgba(43,37,33,.45)', selection: '#007AFF',
+    playheadRun: '#2FA66B', playheadStop: '#007AFF', scrubPlayhead: 'rgba(43,37,33,.8)',
+    rowBand: 'rgba(0,0,0,.04)', octaveGuide: 'rgba(0,0,0,.07)' },
   dark: { keyBlack: '#15120F', keyWhite: '#201B16', rollBedA: '#201B16', rollBedB: '#2A241C',
     gridBar: '#4A4335', gridBeat: '#3A332A', gridStep: '#2E2820', gridFaint: '#342E25',
     textMuted: '#8B8275', waveform: '#5A5042', scrim: 'rgba(0,0,0,.55)', selection: '#0A84FF',
-    playheadRun: '#4FC98A', playheadStop: '#0A84FF', scrubPlayhead: 'rgba(245,239,231,.8)' },
+    playheadRun: '#4FC98A', playheadStop: '#0A84FF', scrubPlayhead: 'rgba(245,239,231,.8)',
+    rowBand: 'rgba(255,255,255,.03)', octaveGuide: 'rgba(255,255,255,.06)' },
 };
 const pal = role => PALETTE[currentTheme][role];
 /* WCAG relative-luminance check: picks a readable label color for text sitting on an arbitrary
@@ -568,13 +630,27 @@ function contrastInk(hex) {
 }
 /* ---- light/dark: an explicit switch the user controls, not a silent OS-preference follow.
    Reads prefers-color-scheme exactly once, on a true first load with no saved choice yet. ---- */
-function setThemeButtons(name) {
+function setThemeButtons(mode) {
   for (const b of document.querySelectorAll('#themeToggle button')) {
-    const on = b.dataset.themeChoice === name;
+    const on = b.dataset.themeChoice === mode;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
+  positionThumb($('themeToggle'), document.querySelector('#themeToggle button.on'), $('themeThumb'));
 }
+/* ---- a real sliding indicator behind whichever segment is active, in a segmented control ---- */
+function positionThumb(container, activeBtn, thumbEl) {
+  if (!container || !thumbEl) return;
+  if (!activeBtn) { thumbEl.style.width = '0'; return; }
+  const cr = container.getBoundingClientRect(), br = activeBtn.getBoundingClientRect();
+  if (!br.width) return;
+  thumbEl.style.width = br.width + 'px';
+  thumbEl.style.transform = 'translateX(' + Math.round(br.left - cr.left) + 'px)';
+}
+window.addEventListener('resize', () => {
+  positionThumb($('stageNav'), document.querySelector('#stageNav button.on'), $('stageThumb'));
+  positionThumb($('themeToggle'), document.querySelector('#themeToggle button.on'), $('themeThumb'));
+});
 function repaintAllCanvases() {
   sizeCanvases();   // resizes + redraws the piano roll (keys + notes)
   drawScrub();
@@ -586,16 +662,23 @@ function repaintAllCanvases() {
     if (stemJob.kit) drawKitLanes(g);
   }
 }
-function applyTheme(name, persist) {
-  currentTheme = name === 'dark' ? 'dark' : 'light';
+let themeMode = 'auto';               // what the user picked: 'light' | 'dark' | 'auto'
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const resolveTheme = mode => mode === 'auto' ? (systemDark.matches ? 'dark' : 'light') : mode;
+function applyTheme(mode, persist) {
+  themeMode = mode === 'dark' || mode === 'auto' ? mode : 'light';
+  currentTheme = resolveTheme(themeMode);
   document.documentElement.dataset.theme = currentTheme;
-  setThemeButtons(currentTheme);
-  if (persist !== false) { try { localStorage.setItem('soundchop.theme', currentTheme); } catch (e) {} }
+  setThemeButtons(themeMode);
+  if (persist !== false) {
+    try { themeMode === 'auto' ? localStorage.removeItem('soundchop.theme') : localStorage.setItem('soundchop.theme', themeMode); } catch (e) {}
+  }
   const meta = document.getElementById('themeColorMeta');
   if (meta) { const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if (bg) meta.setAttribute('content', bg); }
   repaintAllCanvases();
 }
 document.querySelectorAll('#themeToggle button').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.themeChoice)));
+systemDark.addEventListener('change', () => { if (themeMode === 'auto') applyTheme('auto', false); });
 
 /* ============================= state ============================= */
 function blankDrums() {
@@ -628,6 +711,7 @@ let activeTrackIdx = 0;
 let tool = 'draw';
 
 const $ = id => document.getElementById(id);
+const icon = (name, cls) => '<svg class="icon' + (cls ? ' ' + cls : '') + '"><use href="#i-' + name + '"></use></svg>';
 const totalSteps = () => state.bars * STEPS_PER_BAR;
 const stepDur = () => 60 / state.bpm / 4;
 
@@ -911,7 +995,7 @@ function play() {
   playing.timer = setInterval(schedule, 30);
   schedule();
   if (stemsLayered()) stemsStartSynced(seekStep, t0);
-  $('playBtn').innerHTML = '&#10074;&#10074; Playing';
+  $('playBtn').innerHTML = icon('pause') + ' Playing';
   $('playBtn').classList.add('playing');
   requestAnimationFrame(playheadLoop);
 }
@@ -933,7 +1017,7 @@ function stop() {
   if (!playing) { seekTo(0); return; }
   clearInterval(playing.timer);
   playing = null;
-  $('playBtn').innerHTML = '&#9654; Play';
+  $('playBtn').innerHTML = icon('play') + ' Play';
   $('playBtn').classList.remove('playing');
   if (stemJob && stemJob.playing && stemJob.playing.rate) stopStems();
   highlightDrumCol(seekStep > 0 ? seekStep : -1);
@@ -972,7 +1056,7 @@ function buildDrumGrid() {
     drumCells[di] = [];
     for (let s = 0; s < n; s++) {
       const c = document.createElement('button');
-      c.className = 'dcell' + (Math.floor(s / 4) % 2 ? ' g2' : '');
+      c.className = 'dcell' + (Math.floor(s / 4) % 2 ? ' g2' : '') + (s % 16 === 0 && s !== 0 ? ' bar' : '');
       c.style.setProperty('--c', dr.color);
       if (state.drums[dr.id][s]) c.classList.add('on');
       c.addEventListener('pointerdown', () => {
@@ -1048,7 +1132,7 @@ function buildTrackTabs() {
       markDirty();
     });
     const del = document.createElement('button');
-    del.className = 'mini'; del.innerHTML = '&#10006;'; del.title = 'Delete track';
+    del.className = 'mini ghost'; del.innerHTML = icon('trash'); del.title = 'Delete track';
     del.addEventListener('pointerdown', e => {
       e.stopPropagation();
       if (!confirm('Delete this track and its notes?')) return;
@@ -1245,7 +1329,7 @@ async function exportWav() {
   try {
     downloadBlob(await renderSongToBlob(+$('repeatSel').value), (state.name || 'soundchop') + '.wav');
   } finally {
-    btn.disabled = false; btn.innerHTML = '&#11015; Export WAV';
+    btn.disabled = false; btn.innerHTML = icon('download') + ' Export WAV';
   }
 }
 function projectJsonBlob() {
@@ -1337,9 +1421,9 @@ async function saveSong() {
   markDirty();
   const btn = $('saveBtn');
   btn.disabled = true; btn.textContent = 'Saving\u2026';
-  let msg = '&#10004; Saved!';
+  let msg = icon('check') + ' Saved!';
   try {
-    if (await saveToFolder()) msg = '&#10004; Saved + files!';
+    if (await saveToFolder()) msg = icon('check') + ' Saved + files!';
   } catch (e) {
     // user closed the folder picker, or the browser doesn't allow it — the in-app save still happened
   }
@@ -1496,12 +1580,12 @@ function buildChopUI() {
   $('miniWave').style.display = 'none';
   $('waveHint').style.display = 'none';
   if (!state.sample) {
-    empty.style.display = ''; empty.textContent = CHOP_HINT;
+    empty.style.display = ''; empty.querySelector('p').textContent = CHOP_HINT;
     return;
   }
   if (!sampleBuffer) {
     empty.style.display = '';
-    empty.textContent = 'This song uses a sample ("' + state.sample.name + '") that is not on this device — press "Load audio" and pick that file again to hear it.';
+    empty.querySelector('p').textContent = 'This song uses a sample ("' + state.sample.name + '") that is not on this device — press "Load audio" and pick that file again to hear it.';
   } else {
     empty.style.display = 'none';
     $('waveCanvas').style.display = '';
@@ -1534,7 +1618,7 @@ function buildChopUI() {
     if (!state.sample.seq[i]) state.sample.seq[i] = Array(MAX_STEPS).fill(false);
     for (let s = 0; s < steps; s++) {
       const c = document.createElement('button');
-      c.className = 'dcell' + (Math.floor(s / 4) % 2 ? ' g2' : '');
+      c.className = 'dcell' + (Math.floor(s / 4) % 2 ? ' g2' : '') + (s % 16 === 0 && s !== 0 ? ' bar' : '');
       c.style.setProperty('--c', padColor(i, n));
       if (state.sample.seq[i][s]) c.classList.add('on');
       c.addEventListener('pointerdown', () => {
@@ -2228,13 +2312,13 @@ function renderEngineStatus() {
     txt.textContent = !i.ready ? (i.error ? 'Engine problem: ' + i.error : 'Engine warming up…')
       : (i.busy ? 'Engine working…' : 'Engine ready · ' + (i.gpu || 'CPU mode (slower)'));
     const lan = (i.urls || []).filter(u => !/localhost|127\.0\.0\.1/.test(u));
-    intro.innerHTML = base + ' Pick a file above with Split a song file, or grab a YouTube link in Grab above.'
+    intro.querySelector('p').innerHTML = base + ' Pick a file above with Split a song file, or grab a YouTube link in Grab above.'
       + (lan.length && !/^\d+\.\d+/.test(location.hostname) ? ' On the iPad (same Wi-Fi), open <code>' + lan[0] + '</code>.' : '');
     form.style.display = '';
   } else {
     dot.className = 'engdot';
     txt.textContent = 'Engine offline. Start it on your PC to grab, split, and build.';
-    intro.innerHTML = base + ' Engine offline. Open the SOUNDchop folder on your PC and double-click <code>START ENGINE.bat</code> to wake it up.'
+    intro.querySelector('p').innerHTML = base + ' Engine offline. Open the SOUNDchop folder on your PC and double-click <code>START ENGINE.bat</code> to wake it up.'
       + (/github\.io$/i.test(location.hostname) ? ' Then open SOUNDchop from the address the engine window shows (not this online copy).'
         : location.protocol === 'file:' ? ' Then open SOUNDchop from the address the engine window shows.'
         : '');
@@ -2350,8 +2434,8 @@ function renderSummary() {
     + '<span class="chip key">' + (a.key ? a.key.name : '?') + '</span>'
     + '<span class="chip">' + fmtTime(a.duration) + '</span>'
     + '<span class="chip">' + a.bars.length + ' bars</span>'
-    + (a.drumkit ? '<span class="chip" style="color:var(--accent);border-color:var(--accent)">drum kit</span>' : '')
-    + '<span class="chip" style="color:var(--text-muted)">' + preset + (a.polish ? ' · polished' : '') + (a.seconds_taken ? ' · ' + Math.round(a.seconds_taken) + 's' : '') + '</span>';
+    + (a.drumkit ? '<span class="chip key">drum kit</span>' : '')
+    + '<span class="chip muted">' + preset + (a.polish ? ' · polished' : '') + (a.seconds_taken ? ' · ' + Math.round(a.seconds_taken) + 's' : '') + '</span>';
   $('stemSum').querySelector('b').textContent = a.title;
 }
 
@@ -2503,27 +2587,29 @@ function buildLanes() {
       applyStemGains();
     });
     vol.addEventListener('input', () => { stemJob.vol[name] = +vol.value; applyStemGains(); });
+    const mixGrp = document.createElement('div'); mixGrp.className = 'lgrp'; mixGrp.append(mute, solo, vol);
     const spacer = document.createElement('span'); spacer.className = 'spacer';
     const toChop = document.createElement('button'); toChop.className = 'mini send'; toChop.textContent = 'Chop';
     toChop.setAttribute('data-hint', 'Load just these bars of this stem onto the Chop pads');
     toChop.addEventListener('click', () => sendStemToChop(name));
-    const dl = document.createElement('a'); dl.className = 'mini'; dl.innerHTML = '&#11015;';
+    const dl = document.createElement('a'); dl.className = 'mini'; dl.innerHTML = icon('download');
     dl.href = engine.url + '/api/jobs/' + stemJob.id + '/audio/' + name + '.wav'; dl.download = a.title + ' - ' + meta.name + '.wav';
     dl.setAttribute('data-hint', 'Download the whole ' + meta.name.toLowerCase() + ' stem as a WAV file');
     dl.style.textDecoration = 'none';
-    head.append(nm, cnt, mute, solo, vol, spacer, toChop);
+    const sendGrp = document.createElement('div'); sendGrp.className = 'lgrp'; sendGrp.appendChild(toChop);
+    head.append(nm, cnt, mixGrp, spacer, sendGrp);
     if (name === 'drums') {
       const b = document.createElement('button'); b.className = 'mini send'; b.textContent = 'Channel Rack';
       b.setAttribute('data-hint', 'Put this drum beat (these bars) on your Channel Rack');
       b.addEventListener('click', sendBeatToRack);
-      head.appendChild(b);
+      sendGrp.appendChild(b);
     } else {
       const b = document.createElement('button'); b.className = 'mini send'; b.textContent = 'Piano Roll';
       b.setAttribute('data-hint', 'Turn what the ' + meta.name.toLowerCase() + ' plays in these bars into notes on a new track');
       b.addEventListener('click', () => sendNotesToRoll(name));
-      head.appendChild(b);
+      sendGrp.appendChild(b);
     }
-    head.appendChild(dl);
+    sendGrp.appendChild(dl);
     const body = document.createElement('div'); body.className = 'lanebody';
     const cv = document.createElement('canvas');
     cv.setAttribute('data-hint', name === 'drums' ? 'Every drum hit the engine heard, on the beat grid: kick, snare, hi-hat, open hat, tom'
@@ -2554,7 +2640,7 @@ function buildKitGroup(kit) {
     const toChop = document.createElement('button'); toChop.className = 'mini send'; toChop.textContent = 'Chop';
     toChop.setAttribute('data-hint', 'Load just the ' + KIT_META[k].name.toLowerCase() + ' from these bars onto the Chop pads');
     toChop.addEventListener('click', () => sendStemToChop('kit_' + k));
-    const dl = document.createElement('a'); dl.className = 'mini'; dl.innerHTML = '&#11015;';
+    const dl = document.createElement('a'); dl.className = 'mini'; dl.innerHTML = icon('download');
     dl.href = engine.url + '/api/jobs/' + stemJob.id + '/audio/kit_' + k + '.wav'; dl.download = stemJob.a.title + ' - ' + KIT_META[k].name + '.wav';
     dl.setAttribute('data-hint', 'Download the whole ' + KIT_META[k].name.toLowerCase() + ' track as a WAV'); dl.style.textDecoration = 'none';
     btns.append(toChop, dl);
@@ -2615,7 +2701,7 @@ function drawLane(name, g) {
     c.font = '9px -apple-system, "Segoe UI", sans-serif';
     rows.forEach((lane, r) => {
       const y = r * rh;
-      c.fillStyle = currentTheme === 'light' ? '#0000000a' : '#ffffff08'; if (r % 2) c.fillRect(0, y, W, rh);
+      c.fillStyle = pal('rowBand'); if (r % 2) c.fillRect(0, y, W, rh);
       c.fillStyle = drumColor(lane) + 'cc'; c.fillText(DRUM_LANE_NAMES[lane], 4, y + rh / 2 + 4);
       const hits = (st.hits || {})[lane] || [];
       for (const [t, v] of hits) {
@@ -2638,7 +2724,7 @@ function drawLane(name, g) {
   if (pmax - pmin < 12) { const mid = (pmin + pmax) / 2; pmin = Math.floor(mid - 6); pmax = pmin + 12; }
   const nrows = pmax - pmin + 1, rh = H / nrows;
   // octave guides (every C)
-  for (let p = pmin; p <= pmax; p++) if (p % 12 === 0) { c.fillStyle = currentTheme === 'light' ? '#00000012' : '#ffffff10'; c.fillRect(0, H - (p - pmin + 1) * rh, W, 1); }
+  for (let p = pmin; p <= pmax; p++) if (p % 12 === 0) { c.fillStyle = pal('octaveGuide'); c.fillRect(0, H - (p - pmin + 1) * rh, W, 1); }
   c.font = 'bold 9px "SF Mono", "JetBrains Mono", monospace';
   for (const [s, e, p, v] of notes) {
     const x0 = X(Math.max(s, t0)), x1 = X(Math.min(e, t1));
@@ -2750,13 +2836,13 @@ async function loadWindowAudio() {
     job.loading = null;
     job.bufs = bufs; job.bufKey = spec.key;
     job.cache.set(spec.key, bufs); trimCache(job);
-    $('stemPlayBtn').innerHTML = '&#9654; Play stems';
+    $('stemPlayBtn').innerHTML = icon('play') + ' Play stems';
     if (layerOn()) $('stemRate').textContent = layerRateText();
     resumeAfterLoad(wasPlaying);
     schedulePrefetch();
     if (spec.layered) schedulePrewarm();
   } catch (e) {
-    if (job === stemJob) { job.loading = null; $('stemPlayBtn').innerHTML = '&#9654; Play stems'; }
+    if (job === stemJob) { job.loading = null; $('stemPlayBtn').innerHTML = icon('play') + ' Play stems'; }
   }
 }
 function stemGain(n) {
@@ -2790,7 +2876,7 @@ function playStems() {
     play.nodes.push(src); play.gains[n] = gn;
   }
   stemJob.playing = play;
-  $('stemPlayBtn').innerHTML = '&#10074;&#10074; Stop stems';
+  $('stemPlayBtn').innerHTML = icon('pause') + ' Stop stems';
   for (const L of Object.values(stemJob.lanes)) L.ph.style.display = '';
   requestAnimationFrame(stemPlayheadLoop);
 }
@@ -2798,7 +2884,7 @@ function stopStems() {
   if (!stemJob || !stemJob.playing) return;
   for (const s of stemJob.playing.nodes) { try { s.stop(); } catch (e) {} }
   stemJob.playing = null;
-  $('stemPlayBtn').innerHTML = '&#9654; Play stems';
+  $('stemPlayBtn').innerHTML = icon('play') + ' Play stems';
   for (const L of Object.values(stemJob.lanes)) L.ph.style.display = 'none';
   drawOverview();
 }
@@ -3113,6 +3199,7 @@ function setStage(name) {
   currentStageName = name;
   for (const el of document.querySelectorAll('.stage')) el.classList.toggle('on', el.dataset.stage === name);
   for (const b of document.querySelectorAll('#stageNav button')) b.classList.toggle('on', b.dataset.stage === name);
+  positionThumb($('stageNav'), document.querySelector('#stageNav button.on'), $('stageThumb'));
   try { localStorage.setItem('soundchop.stage', name); } catch (e) {}
   document.querySelector('main').scrollTop = 0;
   if (name === 'studio') requestAnimationFrame(() => { sizeCanvases(); if (state.sample && sampleBuffer) { drawMini(); drawWave(); } });
@@ -3128,6 +3215,7 @@ function setMagi(id, cls, v) {
   el.querySelector('.v').textContent = v;
 }
 const MAGI_RANK = { ok: 0, busy: 1, off: 2 };
+const MAGI_ARIA = { ok: 'Engine status: ready', busy: 'Engine status: busy', off: 'Engine status: offline' };
 function renderMagi() {
   const i = engine.info;
   let worst = 'off';
@@ -3142,6 +3230,7 @@ function renderMagi() {
     worst = cls.reduce((a, b) => MAGI_RANK[b] > MAGI_RANK[a] ? b : a, 'ok');
   }
   $('magiPillDot').className = 'dot ' + worst;
+  $('magiPill').setAttribute('aria-label', MAGI_ARIA[worst]);
 }
 /* ---- popover: click the pill to see the three real lines; click outside or Escape to close ---- */
 $('magiPill').addEventListener('click', e => {
@@ -3238,7 +3327,7 @@ function startRec() {
   };
   a.comp.connect(sp); sp.connect(sink); sink.connect(ctx.destination);
   rec = { sp, sink, L, R, start: ctx.currentTime, timer: setInterval(updateRecTime, 250) };
-  $('recBtn').classList.add('rec'); $('recBtn').innerHTML = '&#9632; Stop rec';
+  $('recBtn').classList.add('rec'); $('recBtn').innerHTML = icon('stop') + ' Stop rec';
   $('recTime').classList.add('on'); updateRecTime();
   $('hintBar').textContent = 'Recording everything you hear. Play the loop, tap pads, then press Stop rec to save the WAV.';
 }
@@ -3247,7 +3336,7 @@ function stopRec() {
   clearInterval(r.timer);
   try { audio.comp.disconnect(r.sp); } catch (e) {}
   try { r.sp.disconnect(); r.sink.disconnect(); } catch (e) {}
-  $('recBtn').classList.remove('rec'); $('recBtn').innerHTML = '&#9679; Rec';
+  $('recBtn').classList.remove('rec'); $('recBtn').innerHTML = icon('record') + ' Rec';
   $('recTime').classList.remove('on'); $('recTime').textContent = '00:00';
   const len = r.L.reduce((s, c) => s + c.length, 0);
   if (len < 4096) return;
@@ -3287,7 +3376,7 @@ function stemsStartSynced(step, when) {
   }
   stemJob.playing = play;
   for (const L of Object.values(stemJob.lanes)) L.ph.style.display = '';
-  $('stemPlayBtn').innerHTML = '&#10074;&#10074; Stop stems';
+  $('stemPlayBtn').innerHTML = icon('pause') + ' Stop stems';
   requestAnimationFrame(stemPlayheadLoop);
 }
 function layerRateText() {
@@ -3316,10 +3405,8 @@ $('stemLayer').addEventListener('change', applyLayerToggle);
 
 /* ============================= init ============================= */
 (function init() {
-  let initialTheme = 'light';
-  try {
-    initialTheme = localStorage.getItem('soundchop.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  } catch (e) {}
+  let initialTheme = 'auto';
+  try { initialTheme = localStorage.getItem('soundchop.theme') || 'auto'; } catch (e) {}
   applyTheme(initialTheme, false);
   let firstRun = false;
   try {
