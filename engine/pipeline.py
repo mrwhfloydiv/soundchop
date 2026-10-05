@@ -13,8 +13,12 @@ Everything lands in a job folder:
 from __future__ import annotations
 
 import json
+import logging
 import math
+import os
+import re
 import shutil
+import threading
 import subprocess
 import sys
 import time
@@ -40,7 +44,14 @@ PRESETS = {
     'quick': 'Quick - 4 stems (vocals, drums, bass, other)',
     'full': 'Full band - 6 stems (adds guitar + piano)',
     'best': 'Best - 6 stems, highest quality (slower)',
+    'studio': 'Studio - RoFormer vocals, 6 stems and a drum kit split (slowest, cleanest)',
 }
+MODELS_DIR = Path(os.environ.get('SOUNDCHOP_MODELS') or Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SOUNDchop' / 'models')
+ROFORMER_VOCALS = 'model_bs_roformer_ep_317_sdr_12.9755.ckpt'   # BS-RoFormer, the strongest public vocal separator
+DRUMSEP = 'MDX23C-DrumSep-aufr33-jarredou.ckpt'                 # splits a drum stem into kick / snare / toms / hh / ride / crash
+DRUM_KIT = ['kick', 'snare', 'toms', 'hh', 'ride', 'crash']
+# seconds of model time per second of song on an RTX 3060 - only used to animate the progress bar
+EST_ROFORMER, EST_DRUMSEP = 0.55, 0.15
 MAX_MINUTES = 15
 PEAKS_PER_SEC = 50
 
@@ -118,7 +129,27 @@ def run_demucs(mix: np.ndarray, model: str, device: str, shifts: int, prog, f0: 
     return out
 
 
-def separate(mix: np.ndarray, preset: str, device: str, prog, f0: float, f1: float) -> dict[str, np.ndarray]:
+def separate(mix: np.ndarray, preset: str, device: str, prog, f0: float, f1: float, tmp_dir: Path | None = None) -> dict[str, np.ndarray]:
+    if preset == 'studio':
+        # 1. RoFormer takes the vocals out of the full mix (cleanest vocal split available)
+        span = f1 - f0
+        r = run_separator(mix, ROFORMER_VOCALS, tmp_dir or Path('.'), prog, f0, f0 + span * 0.30,
+                          'Isolating the vocals (RoFormer)...', EST_ROFORMER)
+        vocals = r.get('vocals')
+        inst = r.get('instrumental')
+        if vocals is None:
+            vocals = mix - inst if inst is not None else np.zeros_like(mix)
+        if inst is None:
+            inst = mix - vocals
+        # 2. hi-fi Demucs on the instrumental: drums, bass, other (anything vocal-ish left goes back to vocals)
+        s4 = run_demucs(inst, 'htdemucs_ft', device, 1, prog, f0 + span * 0.30, f0 + span * 0.80,
+                        'Separating drums and bass (hi-fi)...')
+        vocals = vocals + s4['vocals']
+        # 3. split "other" into guitar / piano / other
+        s6 = run_demucs(s4['other'], 'htdemucs_6s', device, 1, prog, f0 + span * 0.80, f1, 'Finding guitar and piano...')
+        other = s6['other'] + s6['vocals'] + s6['drums'] + s6['bass']
+        return {'vocals': vocals, 'drums': s4['drums'], 'bass': s4['bass'],
+                'guitar': s6['guitar'], 'piano': s6['piano'], 'other': other}
     if preset == 'best':
         # hi-fi 4-stem model first, then split its "other" into guitar / piano / other
         s4 = run_demucs(mix, 'htdemucs_ft', device, 1, prog, f0, f0 + (f1 - f0) * 0.78, 'Separating vocals, drums and bass (hi-fi)...')
@@ -129,6 +160,83 @@ def separate(mix: np.ndarray, preset: str, device: str, prog, f0: float, f1: flo
     model = 'htdemucs_6s' if preset == 'full' else 'htdemucs'
     st = run_demucs(mix, model, device, 1, prog, f0, f1, 'Separating the stems...')
     return {k: st[k] for k in STEM_ORDER if k in st}
+
+
+class ProgressTicker:
+    """audio-separator has no progress callback, so the bar advances on an estimate while it runs."""
+    def __init__(self, prog, f0, f1, est_seconds, label):
+        self.prog, self.f0, self.f1, self.est, self.label = prog, f0, f1, max(1.0, est_seconds), label
+        self._stop = threading.Event()
+        self._t = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self):
+        t0 = time.time()
+        while not self._stop.wait(0.5):
+            frac = min(0.95, (time.time() - t0) / self.est)
+            self.prog(self.f0 + (self.f1 - self.f0) * frac, self.label)
+
+    def __enter__(self):
+        self.prog(self.f0, self.label)
+        self._t.start()
+        return self
+
+    def __exit__(self, *a):
+        self._stop.set()
+        self._t.join(timeout=1)
+        self.prog(self.f1, self.label)
+
+
+def run_separator(wav: np.ndarray, model: str, tmp_dir: Path, prog, f0: float, f1: float, label: str,
+                  est_per_sec: float) -> dict[str, np.ndarray]:
+    """Run an audio-separator model (BS-RoFormer, MDX23C ...) on a (2, n) float32 array.
+    Returns {stem_name: (2, n)} trimmed/padded to the input length."""
+    from audio_separator.separator import Separator
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    src = tmp_dir / f'sep_in_{abs(hash(model)) % 10_000}.wav'
+    sf.write(str(src), wav.T, SR, subtype='FLOAT')
+    n = wav.shape[1]
+    first_time = not (MODELS_DIR / model).exists()
+    # overlap 2 instead of the model's default 4: twice as fast on the GPU, no measurable difference on our tests
+    sep = Separator(model_file_dir=str(MODELS_DIR), output_dir=str(tmp_dir), output_format='WAV', log_level=logging.WARNING,
+                    mdxc_params={'segment_size': 256, 'override_model_segment_size': False, 'batch_size': 1, 'overlap': 2, 'pitch_shift': 0})
+    if first_time:
+        with ProgressTicker(prog, f0, f0 + (f1 - f0) * 0.3, 120, f'Downloading the {model.split("_")[0]} model (one time)...'):
+            sep.load_model(model_filename=model)
+        f0 = f0 + (f1 - f0) * 0.3
+    else:
+        sep.load_model(model_filename=model)
+    with ProgressTicker(prog, f0, f1, est_per_sec * n / SR, label):
+        outs = sep.separate(str(src))
+    result: dict[str, np.ndarray] = {}
+    for fn in outs:
+        fp = Path(fn) if Path(fn).is_absolute() else tmp_dir / Path(fn).name
+        m = re.search(r'_\(([^)]+)\)_', fp.name)
+        stem = (m.group(1) if m else fp.stem).strip().lower()
+        try:
+            y = read_wav(fp)
+        finally:
+            try:
+                fp.unlink()
+            except OSError:
+                pass
+        if y.shape[1] >= n:
+            y = y[:, :n]
+        else:
+            y = np.pad(y, ((0, 0), (0, n - y.shape[1])))
+        result[stem] = np.ascontiguousarray(y.astype(np.float32))
+    try:
+        src.unlink()
+    except OSError:
+        pass
+    del sep
+    try:
+        import torch
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
+    return result
 
 
 # -------------------------------------------------------------------- polish
@@ -461,18 +569,32 @@ def process_job(job_dir: Path, src: Path, preset: str, polish: bool, progress, t
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     log(f'{title or src.name}: {duration:.0f}s, preset={preset}, polish={polish}, device={device}')
 
-    stems = separate(mix, preset, device, prog, 0.03, 0.62)
+    stems = separate(mix, preset, device, prog, 0.03, 0.60, job_dir / 'tmp')
     log(f'separated in {time.time() - t_start:.0f}s')
     if polish:
-        stems = wiener_polish(mix, stems, prog, 0.62, 0.70)
+        stems = wiener_polish(mix, stems, prog, 0.60, 0.67)
         stems = {k: gate_stem(v, mix) for k, v in stems.items()}
         log(f'polished ({time.time() - t_start:.0f}s)')
-    prog(0.71, 'Saving the stems...')
+    prog(0.68, 'Saving the stems...')
     stem_dir = job_dir / 'stems'
     if stem_dir.exists():
         shutil.rmtree(stem_dir)
     for k, v in stems.items():
         write_wav(stem_dir / f'{k}.wav', v)
+    kit: dict[str, np.ndarray] = {}
+    if preset == 'studio' and rms_db(stems['drums']) > -50:
+        try:
+            raw = run_separator(stems['drums'], DRUMSEP, job_dir / 'tmp', prog, 0.69, 0.78,
+                                'Splitting the drum kit (kick, snare, hats...)...', EST_DRUMSEP)
+            for k in DRUM_KIT:
+                if k in raw:
+                    kit[k] = raw[k]
+                    write_wav(stem_dir / f'kit_{k}.wav', raw[k])
+            log(f'drum kit split ({time.time() - t_start:.0f}s): ' + ', '.join(f'{k} {rms_db(v):.0f}dB' for k, v in kit.items()))
+        except Exception as e:  # the kit is a bonus; never sink the job over it
+            log(f'drum kit split failed: {e!r}')
+            kit = {}
+    shutil.rmtree(job_dir / 'tmp', ignore_errors=True)
 
     info = {'version': 1, 'title': title or src.stem, 'duration': round(duration, 3), 'sr': SR,
             'preset': preset, 'polish': bool(polish), 'device': device,
@@ -483,13 +605,15 @@ def process_job(job_dir: Path, src: Path, preset: str, polish: bool, progress, t
         lvl = rms_db(stems[k])
         info['stems'][k] = {'file': f'stems/{k}.wav', 'rms_db': round(lvl, 1), 'active': lvl > -50,
                             'peaks': peaks(stems[k]), 'notes': None, 'hits': None}
+    info['drumkit'] = {k: {'file': f'stems/kit_{k}.wav', 'rms_db': round(rms_db(v), 1), 'active': rms_db(v) > -50, 'peaks': peaks(v)}
+                       for k, v in kit.items()} or None
 
-    info.update(analyze_rhythm_and_harmony(mix, stems, prog, 0.73, 0.80))
+    info.update(analyze_rhythm_and_harmony(mix, stems, prog, 0.78, 0.84))
     log(f"rhythm/harmony done ({time.time() - t_start:.0f}s): {info['bpm']} bpm, {info['key']['name']}")
 
-    prog(0.81, 'Listening to the drums...')
+    prog(0.85, 'Listening to the drums...')
     info['stems']['drums']['hits'] = drum_hits(stems['drums'])
-    prog(0.84, 'Reading the notes...')
+    prog(0.87, 'Reading the notes...')
     todo = [k for k in PITCHED if k in stems and info['stems'][k]['active']]
     done = 0
     with ThreadPoolExecutor(max_workers=3) as ex:
@@ -502,7 +626,7 @@ def process_job(job_dir: Path, src: Path, preset: str, polish: bool, progress, t
                 log(f'notes for {k} failed: {e!r}')
                 info['stems'][k]['notes'] = []
             done += 1
-            prog(0.84 + 0.15 * done / max(1, len(todo)), f'Reading the notes... ({k})')
+            prog(0.87 + 0.12 * done / max(1, len(todo)), f'Reading the notes... ({k})')
     for k in PITCHED:
         if k in info['stems'] and info['stems'][k]['notes'] is None:
             info['stems'][k]['notes'] = []

@@ -426,7 +426,7 @@ def job_audio(jid, name):
     &shift=SEMITONES to transpose it. Stretched cuts are cached next to the job.
     """
     get_job(jid)
-    if not re.fullmatch(r'[a-z]+', name):
+    if not re.fullmatch(r'[a-z_]+', name):
         abort(404)
     p = JOBS / jid / ('mix.wav' if name == 'mix' else f'stems/{name}.wav')
     if not p.exists():
@@ -481,7 +481,7 @@ def job_prewarm(jid):
     anywhere in a layered song is instant. Body: {stems: [...], windows: [{start, end, len, shift}]}."""
     get_job(jid)
     body = request.get_json(silent=True) or {}
-    stems = [n for n in (body.get('stems') or []) if re.fullmatch(r'[a-z]+', str(n)) and (JOBS / jid / 'stems' / f'{n}.wav').exists()]
+    stems = [n for n in (body.get('stems') or []) if re.fullmatch(r'[a-z_]+', str(n)) and (JOBS / jid / 'stems' / f'{n}.wav').exists()]
     queued = 0
     for w in (body.get('windows') or [])[:400]:
         try:

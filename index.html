@@ -211,6 +211,14 @@
   .lanebody { position: relative; }
   .lanebody canvas { display: block; width: 100%; height: 96px; background: #000; border: 1px solid var(--grid); }
   .lanebody .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); left: 0; display: none; pointer-events: none; }
+  .kitgroup { margin-top: 8px; border: 1px solid var(--rule); border-left: 3px solid var(--amber); padding: 6px 8px; background: #000; }
+  .kithead { display: flex; align-items: center; gap: 10px; font-family: var(--f-head); font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink3); margin-bottom: 4px; }
+  .kithead .t { color: var(--amber); font-weight: 700; }
+  .kitlane { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; align-items: center; padding: 3px 0; border-top: 1px solid var(--grid); }
+  .kitlane .nm { font-family: var(--f-head); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink2); }
+  .kitlane.off { opacity: .4; }
+  .kitlane canvas { display: block; width: 100%; height: 34px; background: #000; border: 1px solid var(--grid); }
+  .kitlane .mini { padding: 3px 8px; font-size: 10px; min-height: 24px; }
   .layerlbl { display: flex; align-items: center; gap: 6px; font-family: var(--f-head); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink2); border: 1px solid var(--rule2); padding: 5px 10px; min-height: 28px; }
   .layerlbl.on { border-color: var(--green); color: var(--green); }
   #stemRate { color: var(--violet); }
@@ -336,8 +344,9 @@
     <div class="stemform" id="stemForm" style="display:none">
       <button class="mini" id="stemFileBtn" style="font-size:13px;padding:7px 12px" data-hint="Pick a song (MP3, WAV, M4A&hellip;) &mdash; the engine splits it into vocals, drums, bass, guitar, piano and other, then reads the notes each one plays">Split a song file</button>
       <span style="color:#74809a">or grab a YouTube link in ZigTube above</span>
-      <select id="stemPreset" data-hint="Best = highest quality, about a minute per song on a good graphics card. Quick = 4 stems, fastest">
-        <option value="best" selected>Best (6 stems)</option>
+      <select id="stemPreset" data-hint="Studio = RoFormer vocals, six stems and the drum kit split into kick / snare / toms / hats / ride / crash (a few minutes). Best = six stems in about a minute. Quick = four stems, fastest">
+        <option value="studio" selected>Studio (RoFormer vocals + drum kit)</option>
+        <option value="best">Best (6 stems)</option>
         <option value="full">Full band (6 stems, faster)</option>
         <option value="quick">Quick (4 stems)</option>
       </select>
@@ -2020,6 +2029,8 @@ const STEM_META = {
   other:  { name: 'Other',  color: '#B26BFF', inst: 'pad' },
 };
 const DRUM_LANES = ['kick', 'snare', 'hat', 'openhat', 'tom'];
+const KIT_META = { kick: { name: 'Kick', color: '#FF7A18' }, snare: { name: 'Snare', color: '#00D9FF' }, toms: { name: 'Toms', color: '#FF2D55' },
+  hh: { name: 'Hi-Hats', color: '#00FF88' }, ride: { name: 'Ride', color: '#FFD11A' }, crash: { name: 'Crash', color: '#B26BFF' } };
 const DRUM_LANE_NAMES = { kick: 'Kick', snare: 'Snare', hat: 'Hi-Hat', openhat: 'Open', tom: 'Tom' };
 const drumColor = id => (DRUMS.find(d => d.id === id) || {}).color || '#fff';
 const engine = { url: null, info: null, timer: null };
@@ -2188,12 +2199,13 @@ async function openJob(id) {
 function fmtTime(s) { return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
 function renderSummary() {
   const a = stemJob.a;
-  const preset = { best: 'Best', full: 'Full band', quick: 'Quick' }[a.preset] || a.preset;
+  const preset = { studio: 'Studio', best: 'Best', full: 'Full band', quick: 'Quick' }[a.preset] || a.preset;
   $('stemSum').innerHTML = '<b></b>'
     + '<span class="chip">' + Math.round(a.bpm) + ' BPM</span>'
     + '<span class="chip key">' + (a.key ? a.key.name : '?') + '</span>'
     + '<span class="chip">' + fmtTime(a.duration) + '</span>'
     + '<span class="chip">' + a.bars.length + ' bars</span>'
+    + (a.drumkit ? '<span class="chip" style="color:var(--amber);border-color:var(--amber)">drum kit</span>' : '')
     + '<span class="chip" style="color:#74809a">' + preset + (a.polish ? ' · polished' : '') + (a.seconds_taken ? ' · ' + Math.round(a.seconds_taken) + 's' : '') + '</span>';
   $('stemSum').querySelector('b').textContent = a.title;
 }
@@ -2243,6 +2255,7 @@ function renderWindow() {
   if ($('stemLayer').checked && state.bars !== w.bars) { state.bars = w.bars; $('barsSel').value = w.bars; if (seekStep >= totalSteps()) seekStep = 0; buildDrumGrid(); buildChopUI(); sizeCanvases(); markDirty(); drawScrub(); }
   drawOverview();
   for (const name of Object.keys(stemJob.lanes)) drawLane(name, g);
+  drawKitLanes(g);
   clearTimeout(stemLoadTimer);
   stemLoadTimer = setTimeout(loadWindowAudio, 120);
 }
@@ -2375,6 +2388,56 @@ function buildLanes() {
     lane.append(head, body);
     box.appendChild(lane);
     stemJob.lanes[name] = { el: lane, canvas: cv, ph };
+    if (name === 'drums' && a.drumkit) box.appendChild(buildKitGroup(a.drumkit));
+  }
+}
+function buildKitGroup(kit) {
+  const g = document.createElement('div');
+  g.className = 'kitgroup';
+  g.setAttribute('data-hint', 'The drum stem split into its pieces by the Studio preset \u2014 grab just the kick, just the hats, whatever you want on the pads');
+  const h = document.createElement('div'); h.className = 'kithead';
+  h.innerHTML = '<span class="t">Drum kit</span><span>what the drums are made of \u2014 send any piece to the pads</span>';
+  g.appendChild(h);
+  stemJob.kit = {};
+  for (const k of Object.keys(KIT_META)) {
+    const st = kit[k];
+    if (!st) continue;
+    const row = document.createElement('div'); row.className = 'kitlane' + (st.active ? '' : ' off');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = KIT_META[k].name; nm.style.color = KIT_META[k].color;
+    const cv = document.createElement('canvas');
+    const btns = document.createElement('span'); btns.style.display = 'flex'; btns.style.gap = '4px';
+    const toChop = document.createElement('button'); toChop.className = 'mini send'; toChop.textContent = 'Chop';
+    toChop.setAttribute('data-hint', 'Load just the ' + KIT_META[k].name.toLowerCase() + ' from these bars onto the Chop pads');
+    toChop.addEventListener('click', () => sendStemToChop('kit_' + k));
+    const dl = document.createElement('a'); dl.className = 'mini'; dl.innerHTML = '&#11015;';
+    dl.href = engine.url + '/api/jobs/' + stemJob.id + '/audio/kit_' + k + '.wav'; dl.download = stemJob.a.title + ' - ' + KIT_META[k].name + '.wav';
+    dl.setAttribute('data-hint', 'Download the whole ' + KIT_META[k].name.toLowerCase() + ' track as a WAV'); dl.style.textDecoration = 'none';
+    btns.append(toChop, dl);
+    row.append(nm, cv, btns);
+    g.appendChild(row);
+    stemJob.kit[k] = { canvas: cv, st };
+  }
+  return g;
+}
+function drawKitLanes(g) {
+  if (!stemJob || !stemJob.kit) return;
+  const t0 = g[0], t1 = g[g.length - 1], span = Math.max(0.01, t1 - t0), pps = stemJob.a.peaks_per_sec || 50;
+  for (const [k, L] of Object.entries(stemJob.kit)) {
+    const cv = L.canvas, W = cv.clientWidth || 600, H = 34;
+    cv.width = W * DPR; cv.height = H * DPR;
+    const c = cv.getContext('2d');
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.clearRect(0, 0, W, H);
+    for (let i = 0; i < g.length; i += 4) { c.fillStyle = i % 16 === 0 ? '#3C4350' : '#262A33'; c.fillRect((g[i] - t0) / span * W, 0, 1, H); }
+    const pk = L.st.peaks || [];
+    c.fillStyle = KIT_META[k].color;
+    for (let x = 0; x < W; x++) {
+      const i0 = Math.floor((t0 + x / W * span) * pps), i1 = Math.max(i0 + 1, Math.floor((t0 + (x + 1) / W * span) * pps));
+      let v = 0;
+      for (let i = i0; i < i1 && i < pk.length; i++) if (pk[i] > v) v = pk[i];
+      const h = v / 100 * H;
+      if (h >= 1) c.fillRect(x, (H - h) / 2, 1, h);
+    }
   }
 }
 const noteLabel = p => NOTE_NAMES[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 1);
@@ -2663,7 +2726,8 @@ function sendBeatToRack() {
   $('drumGrid').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 async function sendStemToChop(name) {
-  const g = gridTimes(), t0 = g[0], t1 = g[g.length - 1], meta = STEM_META[name];
+  const g = gridTimes(), t0 = g[0], t1 = g[g.length - 1];
+  const meta = STEM_META[name] || (name.startsWith('kit_') && KIT_META[name.slice(4)] ? { name: KIT_META[name.slice(4)].name } : { name });
   const label = stemJob.a.title + ' – ' + meta.name + ' (bars ' + (stemJob.win.bar + 1) + '–' + (stemJob.win.bar + stemJob.win.bars) + ').wav';
   try {
     const r = await api('/jobs/' + stemJob.id + '/audio/' + name + '.wav?start=' + t0.toFixed(3) + '&end=' + t1.toFixed(3));
@@ -2707,7 +2771,7 @@ $('stopBtn').addEventListener('click', stopStems);
 let stemResizeTimer = null;
 window.addEventListener('resize', () => {
   clearTimeout(stemResizeTimer);
-  stemResizeTimer = setTimeout(() => { drawScrub(); if (stemJob) { const g = gridTimes(); drawOverview(); for (const n of Object.keys(stemJob.lanes)) drawLane(n, g); } }, 150);
+  stemResizeTimer = setTimeout(() => { drawScrub(); if (stemJob) { const g = gridTimes(); drawOverview(); for (const n of Object.keys(stemJob.lanes)) drawLane(n, g); drawKitLanes(g); } }, 150);
 });
 refreshEngine();
 

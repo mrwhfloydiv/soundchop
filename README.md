@@ -66,6 +66,14 @@ Grabs are saved to `Desktop\ZigTube\<video title>\`. Public videos only (no sign
 
 ### Stems
 
+Four presets: **Quick** (4 stems), **Full band** (6 stems), **Best** (6 stems from the fine-tuned
+Demucs models) and **Studio**. Studio pulls the vocals out first with [BS-RoFormer](https://github.com/ZFTurbo/Music-Source-Separation-Training)
+(the strongest public vocal separator, via [audio-separator](https://github.com/nomadkaraoke/python-audio-separator)),
+then runs the Demucs chain on the instrumental, and finishes by splitting the drum stem into
+**kick, snare, toms, hi-hats, ride and crash** with the MDX23C DrumSep model — every piece lands in
+the X-Ray as its own lane with a Chop button. Studio is the slowest preset and downloads about 1.3 GB of
+models the first time it runs.
+
 Under the hood: [Demucs](https://github.com/facebookresearch/demucs) (Meta) does the separation, a
 Wiener re-mask plus a gate cleans ghosts out of each stem, [Basic Pitch](https://github.com/spotify/basic-pitch)
 (Spotify) reads the notes, and librosa finds the beat, bars, key and chords. An NVIDIA card makes it about
