@@ -66,15 +66,18 @@
   .stagenav button.on { background: var(--amber); border-color: var(--amber); color: #000; font-weight: 700; }
   .stagenav button.on .no { background: #000; color: var(--amber); }
   .stagenav button.on:hover { color: #000; }
-  .magi { display: flex; gap: 0; margin-left: auto; }
-  .mg { display: flex; align-items: center; gap: 8px; border: 1px solid var(--rule); padding: 4px 10px; border-right: 0; min-width: 140px; }
+  .stagenav button.done:not(.on) .no { background: var(--green); color: #000; }
+  .magi { display: flex; gap: 0; }
+  .mg { display: flex; align-items: center; gap: 8px; border: 1px solid var(--rule); padding: 4px 10px; border-right: 0; }
   .mg:last-child { border-right: 1px solid var(--rule); }
   .mg .led { width: 8px; height: 8px; background: var(--ghost); display: inline-block; flex: none; }
   .mg.ok .led { background: var(--green); }
   .mg.busy .led { background: var(--amber); animation: blink 1.2s steps(1) infinite; }
   .mg.off .led { background: var(--red); }
   .mg .k { font-family: var(--f-head); font-size: 8px; letter-spacing: .24em; color: var(--ink3); text-transform: uppercase; display: block; line-height: 1.1; }
-  .mg .v { font-size: 10px; color: var(--ink); display: block; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+  /* collapsed by default -- led + abbreviation is the resting state; hover/focus reveals the detail */
+  .mg .v { font-size: 10px; color: var(--ink); display: none; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+  .mg:hover .v, .mg:focus-within .v { display: block; }
   .mg.busy .v { color: var(--amber); }
   .mg.off .v { color: var(--ghost); }
   .tbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; }
@@ -96,9 +99,11 @@
   .ctl { display: flex; align-items: center; gap: 8px; font-family: var(--f-head); font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink3); }
   .ctl input[type=number] { width: 64px; }
   .ctl .u { color: var(--ghost); }
-  #hintBar { padding: 4px 12px; border-bottom: 1px solid var(--rule); font-size: 10.5px; color: var(--ink3); min-height: 24px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 2; background: var(--bg); }
+  #hintBar { padding: 6px 12px; border-bottom: 1px solid var(--rule); border-left: 2px solid var(--amber); font-size: 10.5px; color: var(--ink3);
+    min-height: 24px; line-height: 1.5; position: relative; z-index: 2; background: var(--bg); }
   #hintBar::before { content: "SYS \203A  "; color: var(--amber); font-family: var(--f-head); letter-spacing: .2em; }
+  #hintBar.guide { border-left-color: var(--cyan); }
+  #hintBar.guide::before { content: "GUIDE \203A  "; color: var(--cyan); }
 
   /* ------------------------------------------------------------------ stages */
   main { flex: 1; overflow-y: auto; padding: 14px 12px 28px; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 1; }
@@ -107,7 +112,9 @@
   .flow { display: flex; align-items: center; gap: 12px; font-family: var(--f-head); font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink3); padding: 0 2px; }
   .flow .ln { flex: 1; height: 1px; background: linear-gradient(90deg, var(--rule2), transparent); }
   .flow button { border-color: var(--amber); color: var(--amber); }
-  .flow button:hover { background: var(--amber); color: #000; }
+  .flow button:hover { background: var(--amber); color: #000; animation: none; }
+  .flow button.pulse, .layerlbl.pulse { animation: blink 1.6s steps(1) infinite; }
+  .layerlbl:hover { animation: none; }
 
   /* ------------------------------------------------------------------ plates */
   .panel { position: relative; background: var(--plate); border: 1px solid var(--rule); padding: 0 12px 12px; }
@@ -129,6 +136,8 @@
   .mini.on { background: var(--cyan); border-color: var(--cyan); color: #000; font-weight: 700; }
   .mini.send { border-color: var(--cyan); color: var(--cyan); }
   .mini.send:hover { background: var(--cyan); color: #000; }
+  .cta { background: var(--amber); border-color: var(--amber); color: #000; font-weight: 700; }
+  .cta:hover { color: #000; }
   .spacer { flex: 1; }
 
   /* ------------------------------------------------------------- channel rack */
@@ -197,8 +206,6 @@
   #stemOverview { display: block; width: 100%; height: 48px; background: #000; border: 1px solid var(--rule); touch-action: none; cursor: pointer; }
   .stemwin { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; font-size: 11px; color: var(--ink3); }
   .stemwin .mini { padding: 6px 10px; }
-  #stemPlayBtn { border-color: var(--amber); color: var(--amber); }
-  #stemPlayBtn:hover { background: var(--amber); color: #000; }
   .stemlane { margin-top: 8px; background: #000; border: 1px solid var(--rule); padding: 6px 8px; }
   .stemlane.off { opacity: .4; }
   .lanehead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 11px; }
@@ -231,10 +238,18 @@
   #grabUrl { flex: 1; min-width: 200px; }
   #grabConnect { border-color: var(--amber); color: var(--amber); }
   #grabConnect:hover { background: var(--amber); color: #000; }
-  #grabSplit { background: var(--amber); border-color: var(--amber); color: #000; font-weight: 700; }
-  #grabSplit:hover { color: #000; }
   #grabFiles a.mini { text-decoration: none; border: 1px solid var(--cyan); color: var(--cyan); padding: 6px 10px; font-size: 11px; font-family: var(--f-mono); letter-spacing: 0; text-transform: none; }
   #grabFiles a.mini:hover { background: var(--cyan); color: #000; }
+  /* one-shot attention ring on the URL field, true first run only */
+  @keyframes ringPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,122,24,.55); } 50% { box-shadow: 0 0 0 4px rgba(255,122,24,0); } }
+  #grabUrl.ring { animation: ringPulse 1.3s ease-out 3; }
+  /* progressive disclosure for the X-Ray preset/polish settings */
+  .opts { border: 1px solid var(--rule2); padding: 2px 10px; }
+  .opts summary { list-style: none; cursor: pointer; font-family: var(--f-head); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink3); padding: 6px 0; }
+  .opts summary::-webkit-details-marker { display: none; }
+  .opts summary::before { content: "\25B8  "; color: var(--ink3); }
+  .opts[open] summary::before { content: "\25BE  "; color: var(--amber); }
+  .opts summary:hover { color: var(--amber); }
 
   /* scrollbars belong to the console too */
   ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -249,8 +264,6 @@
     .mark { padding: 6px 10px; }
     .mark .ex { display: none; }
     .mg { min-width: 0; }
-    .mg .v { display: none; }
-    .magi { margin-left: 0; }
     .stagenav button { padding: 7px 9px; letter-spacing: .1em; }
   }
 </style>
@@ -300,12 +313,12 @@
   <div class="stage" data-stage="grab">
 <section class="panel" id="grabPanel">
     <h2><span class="n">01</span><img src="assets/zigtube_logo.png" alt="" class="ztlogo" onerror="this.style.display='none'"><span class="t">ZigTube</span><span class="flname">Grab from YouTube</span><span class="spacer"></span>
-      <span class="ctl" id="grabOff">needs the engine (see Stems below)</span>
+      <span class="ctl" id="grabOff">MAGI-01 ENGINE &mdash; STANDBY</span>
     </h2>
     <div id="grabForm" style="display:none">
       <div class="stemform">
         <input type="text" id="grabUrl" placeholder="Paste a YouTube link (watch, short, or youtu.be)" data-hint="Paste any YouTube link, then Connect to see what it is and what sizes it comes in">
-        <button id="grabConnect" style="font-size:13px;padding:7px 14px;background:#7a4dff" data-hint="Read the link: title, length, and the video sizes YouTube offers">Connect</button>
+        <button id="grabConnect" data-hint="Read the link: title, length, and the video sizes YouTube offers">Connect</button>
       </div>
       <div class="grabinfo" id="grabInfo" style="display:none">
         <img id="grabThumb" alt="">
@@ -323,7 +336,7 @@
         </select>
         <button class="mini send" id="grabAudio" data-hint="Save just the sound">Audio</button>
         <button class="mini send" id="grabBoth" data-hint="Save the video AND a separate sound file">Video + Audio</button>
-        <button class="mini" id="grabSplit" style="background:#ff9531;color:#181818" data-hint="Send this song to the Stems engine: vocals, drums, bass, guitar, piano &mdash; plus the notes">Split into stems &#9656;</button>
+        <button class="mini cta" id="grabSplit" data-hint="Send this song to the Stems engine: vocals, drums, bass, guitar, piano &mdash; plus the notes">Split into stems &#9656;</button>
       </div>
       <div class="stemprog" id="grabProg" style="display:none"><div class="bar"><div class="fill" id="grabFill"></div></div><div class="msg" id="grabMsg"></div></div>
       <div id="grabDone" style="display:none">
@@ -344,14 +357,19 @@
     <div class="stemform" id="stemForm" style="display:none">
       <button class="mini" id="stemFileBtn" style="font-size:13px;padding:7px 12px" data-hint="Pick a song (MP3, WAV, M4A&hellip;) &mdash; the engine splits it into vocals, drums, bass, guitar, piano and other, then reads the notes each one plays">Split a song file</button>
       <span style="color:#74809a">or grab a YouTube link in ZigTube above</span>
-      <select id="stemPreset" data-hint="Studio = RoFormer vocals, six stems and the drum kit split into kick / snare / toms / hats / ride / crash (a few minutes). Best = six stems in about a minute. Quick = four stems, fastest">
-        <option value="studio" selected>Studio (RoFormer vocals + drum kit)</option>
-        <option value="best">Best (6 stems)</option>
-        <option value="full">Full band (6 stems, faster)</option>
-        <option value="quick">Quick (4 stems)</option>
-      </select>
-      <label class="ctl" data-hint="Cleans faint ghosts of the other instruments out of each stem"><input type="checkbox" id="stemPolish" checked> Ghost-free polish</label>
       <select id="stemLibrary" data-hint="Songs you already split &mdash; they open instantly"><option value="">Open a past split&hellip;</option></select>
+      <details class="opts" data-hint="Preset and polish settings for the next split">
+        <summary>Options</summary>
+        <div class="stemform" style="margin-top:8px">
+          <select id="stemPreset" data-hint="Studio = RoFormer vocals, six stems and the drum kit split into kick / snare / toms / hats / ride / crash (a few minutes). Best = six stems in about a minute. Quick = four stems, fastest">
+            <option value="studio" selected>Studio (RoFormer vocals + drum kit)</option>
+            <option value="best">Best (6 stems)</option>
+            <option value="full">Full band (6 stems, faster)</option>
+            <option value="quick">Quick (4 stems)</option>
+          </select>
+          <label class="ctl" data-hint="Cleans faint ghosts of the other instruments out of each stem"><input type="checkbox" id="stemPolish" checked> Ghost-free polish</label>
+        </div>
+      </details>
       <input type="file" id="stemFileInput" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.webm,.ogg,.flac,.aac" style="display:none">
     </div>
     <div class="stemprog" id="stemProg" style="display:none"><div class="bar"><div class="fill" id="stemFill"></div></div><div class="msg" id="stemMsg"></div></div>
@@ -363,7 +381,7 @@
         <span id="stemWinLabel" style="color:#fff;font-weight:600">Bars 1&ndash;4</span>
         <button class="mini" id="stemNext" data-hint="Forward one window">&#9654;</button>
         <select id="stemWinBars" data-hint="How many bars to look at (and send into your song)"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4" selected>4 bars</option></select>
-        <button id="stemPlayBtn" style="background:#ff9531;color:#181818;padding:7px 14px" data-hint="Loop these bars &mdash; mute and solo the stems to hear how the song is built">&#9654; Play stems</button>
+        <button id="stemPlayBtn" class="cta" style="padding:7px 14px" data-hint="Loop these bars &mdash; mute and solo the stems to hear how the song is built">&#9654; Play stems</button>
         <span class="chip" id="stemChords" data-hint="The chords the song is playing in these bars"></span>
         <label class="layerlbl" id="stemLayerLbl" data-hint="Play these stems inside the studio loop, stretched to your tempo &mdash; build on top of a real song"><input type="checkbox" id="stemLayer"> Layer into studio</label>
         <span id="stemRate"></span>
@@ -874,6 +892,12 @@ function trackColor(i) { return TRACK_COLORS[i % TRACK_COLORS.length]; }
 function buildTrackTabs() {
   const tabs = $('trackTabs');
   tabs.innerHTML = '';
+  if (!state.tracks.length) {
+    const e = document.createElement('div');
+    e.className = 'chopempty';
+    e.textContent = 'No instruments yet. + Add Track puts one here \u2014 Import MIDI works too.';
+    tabs.appendChild(e);
+  }
   state.tracks.forEach((tr, i) => {
     const tab = document.createElement('div');
     tab.className = 'ttab' + (i === activeTrackIdx ? ' active' : '');
@@ -1239,7 +1263,7 @@ let sampleBuffer = null;   // decoded audio, in memory
 let sampleBytes = null;    // original file bytes, for saving
 let lastSampleName = null;
 let chopCells = [];
-const CHOP_HINT = 'Drop in any song or sound (MP3, WAV…) and SOUNDchop slices it into pads you can play like a drum machine — then sequence your chops into the beat.';
+const CHOP_HINT = 'No sample loaded yet. Tap Load audio above, or send a stem here from 02 X-Ray once you\u2019ve split a song.';
 
 function idbOpen() {
   return new Promise((res, rej) => {
@@ -1981,6 +2005,7 @@ function grabRenderDone(j) {
   }
   $('grabFolder').textContent = j.folder || '';
   $('grabDone').style.display = '';
+  syncConsole();
 }
 function grabSplit() {
   if (!grab.info) return;
@@ -2078,20 +2103,20 @@ async function refreshEngine() {
 }
 function renderEngineStatus() {
   const dot = $('engineDot'), txt = $('engineText'), intro = $('stemsIntro'), form = $('stemForm');
-  const blurb = 'Split any song into its parts &mdash; vocals, drums, bass, guitar, piano &mdash; and see the notes each one plays. Then send a beat to the Channel Rack, a melody to the Piano Roll, or a stem to the Chop pads. Pick a file here, or grab a YouTube link in ZigTube above.';
+  const base = 'Split any song into its parts &mdash; vocals, drums, bass, guitar, piano &mdash; and see the notes each one plays.';
   if (engine.info) {
     const i = engine.info;
     dot.className = 'engdot ' + (i.ready ? (i.busy ? 'busy' : 'on') : '');
     txt.textContent = !i.ready ? (i.error ? 'Engine problem: ' + i.error : 'Engine warming up…')
       : (i.busy ? 'Engine working…' : 'Engine ready · ' + (i.gpu || 'CPU mode (slower)'));
     const lan = (i.urls || []).filter(u => !/localhost|127\.0\.0\.1/.test(u));
-    intro.innerHTML = blurb + (lan.length && !/^\d+\.\d+/.test(location.hostname)
-      ? ' On the iPad (same Wi-Fi), open <code>' + lan[0] + '</code>.' : '');
+    intro.innerHTML = base + ' Pick a file above with Split a song file, or grab a YouTube link in 01 ZigTube first.'
+      + (lan.length && !/^\d+\.\d+/.test(location.hostname) ? ' On the iPad (same Wi-Fi), open <code>' + lan[0] + '</code>.' : '');
     form.style.display = '';
   } else {
     dot.className = 'engdot';
-    txt.textContent = 'Engine not running';
-    intro.innerHTML = blurb + '<br><br>This part needs the <b>SOUNDchop Engine</b> running on the PC: open the SOUNDchop folder and double-click <code>START ENGINE.bat</code>.'
+    txt.textContent = 'MAGI-01 ENGINE \u2014 STANDBY. Start it on the PC to grab, split, and build.';
+    intro.innerHTML = base + ' MAGI-01 ENGINE &mdash; STANDBY. Open the SOUNDchop folder on the PC and double-click <code>START ENGINE.bat</code> to wake it.'
       + (/github\.io$/i.test(location.hostname) ? ' Then open SOUNDchop from the address the engine window shows (not this online copy).'
         : location.protocol === 'file:' ? ' Then open SOUNDchop from the address the engine window shows.'
         : '');
@@ -2099,6 +2124,7 @@ function renderEngineStatus() {
   }
   renderGrabStatus();
   renderMagi();
+  syncConsole();
 }
 async function refreshLibrary() {
   try {
@@ -2195,6 +2221,7 @@ async function openJob(id) {
   buildLanes();
   renderWindow();
   $('stemResult').style.display = '';
+  syncConsole();
 }
 function fmtTime(s) { return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
 function renderSummary() {
@@ -2630,6 +2657,7 @@ function stemPos() {
 }
 function playStems() {
   if (!stemJob || !stemJob.bufs) return;
+  stemJob.everPlayed = true;
   stopStems();
   const a = ensureAudio();
   const names = Object.keys(stemJob.bufs);
@@ -2893,12 +2921,18 @@ $('fileInput').addEventListener('change', async () => {
   } catch (err) { alert('That does not look like a SOUNDchop project file.'); }
   $('fileInput').value = '';
 });
-// FL-style hint bar: show a tip for whatever the pointer is over
-const HINT_DEFAULT = $('hintBar').innerHTML;
+// FL-style hint bar: a hovered control always wins; otherwise the Operator's guide (below) has the floor.
+let hintHoverActive = false;
 document.addEventListener('pointerover', e => {
   const el = e.target.closest ? e.target.closest('[data-hint]') : null;
-  if (el) $('hintBar').textContent = el.getAttribute('data-hint');
-  else $('hintBar').innerHTML = HINT_DEFAULT;
+  if (el) {
+    hintHoverActive = true;
+    $('hintBar').classList.remove('guide');
+    $('hintBar').textContent = el.getAttribute('data-hint');
+  } else {
+    hintHoverActive = false;
+    applyGuide();
+  }
 });
 // instrument picker for new tracks
 for (const [k, v] of Object.entries(INSTRUMENTS)) {
@@ -2908,15 +2942,64 @@ for (const [k, v] of Object.entries(INSTRUMENTS)) {
 }
 
 /* ============================= console: stages, scrubber, rec, layering ============================= */
+/* ---- the Operator's running commentary: #hintBar as a stateful guide instead of a static line.
+   A pure function reading real app state, called only from real state-transition sites below (never
+   from a timer, never from hover) -- "try this, try that" as an ongoing narrator, not a one-time tour. */
+let currentStageName = 'studio';
+let studioNudgeShown = false;
+function renderGuide() {
+  if (rec) return { text: 'Recording everything you hear. Play the loop, tap pads, then press Stop rec to save the WAV.' };
+  if (currentStageName === 'grab') {
+    if (!engine.url) return { text: 'MAGI-01 ENGINE \u2014 STANDBY. Start it on the PC, and Split a song file lights back up.' };
+    if ((grab.info || grab.job) && !stemJob) return { text: 'Song\u2019s on file. Hit Split into stems \u25b8 to pull it apart \u2014 vocals, drums, bass, guitar, piano, and the notes each one plays.' };
+    if (!grab.info && !grab.job) return { text: 'Nothing grabbed yet. Any YouTube link works above, or jump to X-Ray to split a file you already have.' };
+  }
+  if (currentStageName === 'xray') {
+    if (!engine.url) return { text: 'MAGI-01 ENGINE \u2014 STANDBY. Start it on the PC to split a song.' };
+    if (!stemJob) return { text: 'Pick a file above with Split a song file, or grab a YouTube link in 01 ZigTube first.' };
+    if (!stemJob.everPlayed) return { text: 'Stems are in. Hit Play stems, then mute and solo the lanes below \u2014 hear how this song is actually built before you touch anything else.' };
+    if (!$('stemLayer').checked) return { text: 'Stems are ready. Flip \u201cLayer into studio\u201d to bring this song\u2019s bars into your loop.' };
+    return { text: 'Layered in. Head to 03 Studio \u2014 the Channel Rack, Chopper, and Piano Roll are all sitting on top of these bars now.', pulseSel: '.flow button[data-goto="studio"]' };
+  }
+  if (currentStageName === 'studio' && stemsLayered() && !studioNudgeShown) {
+    studioNudgeShown = true;
+    return { text: 'This is your canvas now. The layered song is already playing underneath \u2014 try dropping a few hits on the Channel Rack.' };
+  }
+  return { text: 'Sounding good. Point at anything for what it does, or just keep playing.' };
+}
+let pulseEl = null;
+function setPulse(sel) {
+  const next = sel ? document.querySelector(sel) : null;
+  if (pulseEl && pulseEl !== next) pulseEl.classList.remove('pulse');
+  if (next) next.classList.add('pulse');
+  pulseEl = next;
+}
+function applyGuide() {
+  if (hintHoverActive) return;
+  const g = renderGuide();
+  $('hintBar').textContent = g.text;
+  $('hintBar').classList.add('guide');
+  setPulse(g.pulseSel || null);
+}
+function updateStageProgress() {
+  const gBtn = document.querySelector('#stageNav button[data-stage="grab"]');
+  const xBtn = document.querySelector('#stageNav button[data-stage="xray"]');
+  if (gBtn) gBtn.classList.toggle('done', !!(grab.job || grab.info));
+  if (xBtn) xBtn.classList.toggle('done', !!stemJob);
+}
+function syncConsole() { applyGuide(); updateStageProgress(); }
+
 /* ---- stages: 01 GRAB -> 02 X-RAY -> 03 STUDIO ---- */
 function setStage(name) {
   if (!document.querySelector('.stage[data-stage="' + name + '"]')) name = 'studio';
+  currentStageName = name;
   for (const el of document.querySelectorAll('.stage')) el.classList.toggle('on', el.dataset.stage === name);
   for (const b of document.querySelectorAll('#stageNav button')) b.classList.toggle('on', b.dataset.stage === name);
   try { localStorage.setItem('soundchop.stage', name); } catch (e) {}
   document.querySelector('main').scrollTop = 0;
   if (name === 'studio') requestAnimationFrame(() => { sizeCanvases(); if (state.sample && sampleBuffer) { drawMini(); drawWave(); } });
   if (name === 'xray' && stemJob) requestAnimationFrame(() => renderWindow());
+  syncConsole();
 }
 document.querySelectorAll('#stageNav button, [data-goto]').forEach(b => b.addEventListener('click', () => setStage(b.dataset.stage || b.dataset.goto)));
 
@@ -3051,6 +3134,7 @@ function stopStemNodes() {
   stemJob.playing = null;
 }
 function stemsStartSynced(step, when) {
+  stemJob.everPlayed = true;
   stopStemNodes();
   const a = ensureAudio();
   const names = Object.keys(stemJob.bufs);
@@ -3085,19 +3169,23 @@ function applyLayerToggle() {
   if (on && stemJob) {
     if (state.bars !== stemJob.win.bars) { state.bars = stemJob.win.bars; $('barsSel').value = state.bars; if (seekStep >= totalSteps()) seekStep = 0; buildDrumGrid(); buildChopUI(); sizeCanvases(); markDirty(); }
     $('stemRate').textContent = layerRateText();
-    $('hintBar').textContent = 'Stems now play inside the studio loop, stretched to your tempo with the pitch kept. Press Play up top; the loop length follows the window.';
   } else {
     $('stemRate').textContent = '';
     if (stemJob && stemJob.playing) stopStems();
   }
   if (stemJob) loadWindowAudio();
   drawScrub();
+  syncConsole();
 }
 $('stemShift').addEventListener('change', () => { if (layerOn()) { $('stemRate').textContent = layerRateText(); loadWindowAudio(); } });
 $('stemLayer').addEventListener('change', applyLayerToggle);
 
 /* ============================= init ============================= */
 (function init() {
+  let firstRun = false;
+  try {
+    firstRun = !localStorage.getItem('soundchop.visited') && !localStorage.getItem('soundchop.stage') && !localStorage.getItem('soundchop.current');
+  } catch (e) {}
   try {
     const cur = localStorage.getItem('soundchop.current');
     if (cur) state = JSON.parse(cur);
@@ -3105,7 +3193,15 @@ $('stemLayer').addEventListener('change', applyLayerToggle);
   if (!state || !state.tracks) state = demoSong();
   if (!('sample' in state)) state.sample = null;
   refreshLoadList();
-  try { setStage(localStorage.getItem('soundchop.stage') || 'studio'); } catch (e) { setStage('studio'); }
+  try { setStage(firstRun ? 'grab' : (localStorage.getItem('soundchop.stage') || 'studio')); } catch (e) { setStage('studio'); }
+  if (firstRun) {
+    $('hintBar').textContent = 'Welcome aboard. Paste a YouTube link above and hit Connect \u2014 that\u2019s your first song in.';
+    $('hintBar').classList.add('guide');
+    const u = $('grabUrl');
+    u.classList.add('ring');
+    u.addEventListener('animationend', () => u.classList.remove('ring'), { once: true });
+  }
+  try { localStorage.setItem('soundchop.visited', '1'); } catch (e) {}
   syncUiFromState();
   restoreSample();
   drawScrub();
