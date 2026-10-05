@@ -8,24 +8,28 @@ Built by a dad and Claude for a kid who loves making music.
 
 SOUNDchop is laid out as three stages, left to right across the top of the console:
 
-1. **01 GRAB** — paste a YouTube link, see what it is, take the video, the sound, or both.
-2. **02 X-RAY** — split the song into stems, read the notes and drum hits, loop any bars, and
+1. **01 Grab** — paste a YouTube link, see what it is, take the video, the sound, or both.
+2. **02 X-Ray** — split the song into stems, read the notes and drum hits, loop any bars, and
    **layer the stems straight into the studio**: the engine time-stretches the bars to your tempo
    with the pitch kept (Rubber Band, the stretcher inside professional DAWs) and can transpose them
    a few semitones to match your key. Stretched bars are cached, silent stems cost nothing, and the
    next window is fetched ahead of time so stepping through a song feels instant.
-3. **03 STUDIO** — Channel Rack, Sampler and Piano Roll: your own beats, chops and melodies.
+3. **03 Studio** — Channel Rack, Sampler and Piano Roll: your own beats, chops and melodies.
 
 The transport at the top runs everything: Play, Stop, **Rec** (records whatever you hear into a WAV,
 including pads you tap live), a **scrubber** you can drag to jump around the loop, tempo and length.
-The MAGI triad shows what the engine on the PC is doing. The look follows the PRIZM design language
-(true black, neutral type, semantic accents, hard edges) — NERV console, not a costume.
+The Engine pill shows what's running on the PC — click it for detail. A **Light / Dark** switch in the
+header sets the whole app's appearance explicitly (it reads your system preference once, the first time
+you ever open it, then stays exactly where you leave it). The design is a clean, card-based light-first
+look in the Apple/Figma idiom — system fonts, soft neutral surfaces, one accent color, a warm
+instrument-color system shared by the Channel Rack, Piano Roll and every stem lane — with a real,
+separately-designed dark theme behind the toggle, not an inverted palette.
 
-The hint bar at the top doubles as a guide: point at anything for what it does ("SYS ›", in amber), and
-when you're not pointing at anything it has its own opinion about what to try next ("GUIDE ›", in cyan)
-— paste a link, split it, hit Play stems, flip Layer into studio — reading the real state of your
-session rather than a fixed script. A brand-new install opens on 01 Grab with a one-time welcome line;
-every later visit returns wherever you left off.
+The hint bar under the header doubles as a guide: point at anything for what it does, and when you're
+not pointing at anything it has its own opinion about what to try next — paste a link, split it, hit
+Play stems, flip Layer into studio — reading the real state of your session rather than a fixed script.
+A brand-new install opens on Grab with a one-time welcome line; every later visit returns wherever you
+left off.
 
 ## What it does
 
