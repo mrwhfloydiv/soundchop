@@ -21,6 +21,12 @@ including pads you tap live), a **scrubber** you can drag to jump around the loo
 The MAGI triad shows what the engine on the PC is doing. The look follows the PRIZM design language
 (true black, neutral type, semantic accents, hard edges) — NERV console, not a costume.
 
+The hint bar at the top doubles as a guide: point at anything for what it does ("SYS ›", in amber), and
+when you're not pointing at anything it has its own opinion about what to try next ("GUIDE ›", in cyan)
+— paste a link, split it, hit Play stems, flip Layer into studio — reading the real state of your
+session rather than a fixed script. A brand-new install opens on 01 Grab with a one-time welcome line;
+every later visit returns wherever you left off.
+
 ## What it does
 
 - 🥁 **Drums · Channel Rack** — six synthesized drum sounds on a classic step grid
